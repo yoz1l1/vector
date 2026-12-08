@@ -18,6 +18,7 @@ public final class VectorHud {
     private static volatile String response = "";
     private static volatile long visibleUntil;
     private static volatile long shownAt;
+    private static volatile String providerNotice = "";
 
     private VectorHud() {}
 
@@ -63,6 +64,8 @@ public final class VectorHud {
                 net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
     }
 
+    public static void setProviderNotice(String value) { providerNotice = value == null ? "" : value; }
+
     public static void clear() {
         request = "";
         response = "";
@@ -107,7 +110,7 @@ public final class VectorHud {
         int secondary = (MathHelper.clamp((int) (210 * fade), 0, 255) << 24) | 0x00CAD7E2;
         context.fill(x, y, x + maxWidth, y + panelHeight, bg);
         context.fill(x, y, x + maxWidth, y + 2, accent);
-        context.drawText(client.textRenderer, Text.literal("V.E.C.T.O.R.  /  ИИ-ПОМОЩНИК"), x + 10, y + 7, accent, false);
+        context.drawText(client.textRenderer, Text.literal(providerNotice.isBlank() ? "V.E.C.T.O.R.  /  ИИ-ПОМОЩНИК" : providerNotice), x + 10, y + 7, accent, false);
         int drawY = y + 20;
         int requestSkip = Math.min(skipped, requestLines.size());
         for (int i = requestSkip; i < requestLines.size() && drawY < y + panelHeight - 4; i++) {
