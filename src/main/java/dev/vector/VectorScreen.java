@@ -253,7 +253,7 @@ public final class VectorScreen extends Screen {
         c.fill(x, y, x + 2, y + h, accent);
         if (hover) c.fill(x + 2, y, x + w, y + 1, 0x887DEBFF);
         if (System.currentTimeMillis() - lastClickAt < 150 && inside(lastClickX, lastClickY, x, y, x + w, y + h)) {
-            c.fill(x, y, x + w, y + h, 0x553FFFFFFF);
+            c.fill(x, y, x + w, y + h, 0x55FFFFFF);
         }
         c.drawText(textRenderer, Text.literal(label), x + 9, y + (h - 8) / 2, 0xFFFFFFFF, false);
         c.getMatrices().pop();
