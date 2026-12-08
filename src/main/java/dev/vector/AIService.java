@@ -17,7 +17,7 @@ public final class AIService {
     private static final String SYSTEM_PROMPT =
             "Ты V.E.C.T.O.R., игровой агент Minecraft Java 1.20.4. Пользователь говорит обычным языком, " +
             "а ты должен понять его цель и составить план реальных действий в текущем мире. " +
-            "Верни ТОЛЬКО валидный JSON без Markdown: {\\"message\\":\\"краткое сообщение игроку\\",\\"steps\\":[{\\"action\\":\\"forward|back|left|right|jump|sneak|sprint|use|attack|look|wait|stop\\",\\"ticks\\":20,\\"yaw\\":0,\\"pitch\\":0}]}. " +
+            "Верни ТОЛЬКО валидный JSON без Markdown: {\"message\":\"краткое сообщение игроку\",\"steps\":[{\"action\":\"forward|back|left|right|jump|sneak|sprint|use|attack|look|wait|stop\",\"ticks\":20,\"yaw\":0,\"pitch\":0}]}. " +
             "Для каждого действия указывай ticks от 1 до 100; для look используй yaw и pitch в градусах. " +
             "Не выдумывай неподдерживаемые действия. Доступны только перечисленные действия; " +
             "если цель требует навигации по неизвестной местности, инвентаря, крафта или взаимодействия " +
