@@ -31,16 +31,17 @@ public final class VoiceInput implements AutoCloseable {
         this.onError = onError;
     }
 
-    public synchronized void start() {
-        if (recording) return;
+    public synchronized boolean start() {
+        if (recording) return true;
         if (worker != null && worker.isAlive()) {
-            onError.accept("Предыдущая запись ещё завершается. Отпусти клавишу и попробуй снова через мгновение.");
-            return;
+            onError.accept("Предыдущая запись ещё завершается. Отпусти клавишу и попробуй снова.");
+            return false;
         }
         recording = true;
         worker = new Thread(this::capture, "VECTOR-VoiceInput");
         worker.setDaemon(true);
         worker.start();
+        return true;
     }
 
     public synchronized void stop() {
