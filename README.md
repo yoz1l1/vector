@@ -27,31 +27,24 @@ Client-side Minecraft roleplay assistant for Fabric.
 The first recognition may take a moment while the model is loaded. A microphone and OS permission to use it are required.
 
 
-## Local neural TTS (Silero)
+## Cloud text-to-speech (Google Cloud WaveNet)
 
-VECTOR can send reply text to a Silero TTS companion server on `127.0.0.1:23457`. Speech synthesis stays on the same PC; no reply text is sent to a cloud TTS provider.
+VECTOR can use Google Cloud Text-to-Speech for natural Russian speech. Microphone recognition remains local through Vosk; only assistant reply text is sent to Google for synthesis.
 
-The voice menu offers four Russian speakers:
-- `aidar` — male
-- `eugene` — male
-- `baya` — female
-- `kseniya` — female
+The voice menu includes four Russian WaveNet voices:
+- `ru-RU-Wavenet-A` — female
+- `ru-RU-Wavenet-B` — male
+- `ru-RU-Wavenet-C` — female
+- `ru-RU-Wavenet-D` — male
 
-The companion server is a separate local process. It is not bundled into the Fabric JAR.
+### Setup
 
-### Windows setup
+1. Create a Google Cloud project, enable Cloud Text-to-Speech, and configure billing with the account owner's permission.
+2. Create an API key restricted to the Cloud Text-to-Speech API. A key stored in a client-side mod can be extracted; for public distribution, use a backend proxy rather than sharing a personal key.
+3. Open VECTOR → VOICE, paste the key into the Google Cloud API Key field, and press Save.
+4. Enable TTS and select a voice. Selecting a voice plays a short preview.
 
-1. Install Python 3.11 (64-bit).
-2. Download the [Silero TTS Real-Time Server](https://github.com/pav1388/Silero-TTS-Real-Time-Server) source and extract it.
-3. In PowerShell, open the extracted folder and install the server dependencies:
-   ```powershell
-   py -3.11 -m pip install numpy bottle num2words
-   py -3.11 -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-   ```
-4. Start `silero-tts-rt-server.py`. On first launch it downloads the Russian Silero model (about 140 MB).
-5. Keep the server running while playing Minecraft. VECTOR checks `http://127.0.0.1:23457/ping` and uses the selected speaker.
-
-The server requires a 64-bit CPU with AVX2 support. CPU-only synthesis is supported; a compatible NVIDIA GPU is optional. First model load can take a little while.
+Google's synchronous API accepts up to 5,000 bytes per request. VECTOR splits long replies into smaller sequential requests and plays the resulting audio in order. Check current pricing and set budget alerts/quotas before use.
 
 ## Build
 
