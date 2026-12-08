@@ -31,6 +31,7 @@ public final class VectorConfig {
     public static String clickSound = "digital";
     /** ping, chime, soft */
     public static String responseSound = "chime";
+    public static String voiceStartSound = "chime";
     public static boolean aiEnabled = false;
     public static String aiProvider = "groq";
     public static String aiApiKey = "";
@@ -62,6 +63,7 @@ public final class VectorConfig {
             soundVolume = Math.max(0.0f, Math.min(1.0f, getFloat(json, "soundVolume", 0.65f)));
             clickSound = getString(json, "clickSound", "digital");
             responseSound = getString(json, "responseSound", "chime");
+            voiceStartSound = getString(json, "voiceStartSound", "chime");
             aiEnabled = getBoolean(json, "aiEnabled", false);
             aiProvider = getString(json, "aiProvider", "groq");
             aiApiKey = getString(json, "aiApiKey", "");
@@ -89,6 +91,7 @@ public final class VectorConfig {
         json.addProperty("soundVolume", soundVolume);
         json.addProperty("clickSound", clickSound);
         json.addProperty("responseSound", responseSound);
+        json.addProperty("voiceStartSound", voiceStartSound);
         json.addProperty("aiEnabled", aiEnabled);
         json.addProperty("aiProvider", aiProvider);
         json.addProperty("aiApiKey", aiApiKey);
