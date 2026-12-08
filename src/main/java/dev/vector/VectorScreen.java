@@ -191,9 +191,10 @@ public final class VectorScreen extends Screen {
         }
 
         // Two orbital rings and animated signal nodes.
-        for (int ring = 0; ring < 2; ring++) {
-            double tilt = ring == 0 ? 0.36 : -0.30;
-            double phase = Math.toRadians((time / (ring == 0 ? 24.0 : -31.0)) % 360.0);
+        for (int ring = 0; ring < 3; ring++) {
+            double tilt = ring == 0 ? 0.36 : ring == 1 ? -0.30 : 0.52;
+            double speed = ring == 0 ? 24.0 : ring == 1 ? -31.0 : 43.0;
+            double phase = Math.toRadians((time / speed) % 360.0);
             for (int step = 0; step < 360; step += 3) {
                 double angle = Math.toRadians(step);
                 int px = cx + (int) (Math.cos(angle + phase) * (r + 10));
@@ -205,11 +206,51 @@ public final class VectorScreen extends Screen {
             c.fill(nodeX - 4, nodeY - 4, nodeX + 5, nodeY + 5, 0xAA7DEBFF);
             c.fill(nodeX - 2, nodeY - 2, nodeX + 3, nodeY + 3, 0xFFFFFFFF);
         }
+        // Neural lattice: a moving constellation of nodes and synaptic links
+        // inside the core, layered behind the bright central nucleus.
+        int[] nx = new int[14];
+        int[] ny = new int[14];
+        for (int i = 0; i < nx.length; i++) {
+            double angle = (Math.PI * 2.0 * i / nx.length) + time / 2600.0;
+            double radius = 19.0 + 17.0 * (0.5 + 0.5 * Math.sin(time / 730.0 + i * 1.7));
+            nx[i] = cx + (int)(Math.cos(angle) * radius);
+            ny[i] = cy + (int)(Math.sin(angle) * radius * 0.72);
+        }
+        for (int i = 0; i < nx.length; i++) {
+            int next = (i + 1) % nx.length;
+            int cross = (i + 5) % nx.length;
+            drawNeuralLine(c, nx[i], ny[i], nx[next], ny[next], 0x557DEBFF);
+            if ((i & 1) == 0) drawNeuralLine(c, nx[i], ny[i], nx[cross], ny[cross], 0x447DEBFF);
+        }
+        for (int i = 0; i < nx.length; i++) {
+            int pulse = (int)(80 + 120 * (0.5 + 0.5 * Math.sin(time / 190.0 + i * 0.9)));
+            int node = (pulse << 24) | 0x007DEBFF;
+            c.fill(nx[i] - 3, ny[i] - 3, nx[i] + 4, ny[i] + 4, node);
+            c.fill(nx[i] - 1, ny[i] - 1, nx[i] + 2, ny[i] + 2, 0xFFE9FCFF);
+        }
+        for (int i = 0; i < 22; i++) {
+            double angle = i * 2.399963229728653 + time / 1900.0;
+            double radius = 83 + 7 * Math.sin(time / 410.0 + i);
+            int px = cx + (int)(Math.cos(angle) * radius);
+            int py = cy + (int)(Math.sin(angle) * radius * 0.58);
+            int alpha = 70 + (int)(100 * (0.5 + 0.5 * Math.sin(time / 240.0 + i)));
+            c.fill(px - 1, py - 1, px + 2, py + 2, (alpha << 24) | 0x007DEBFF);
+        }
         c.fill(cx - 25, cy - 39, cx + 12, cy - 35, 0x99E9FCFF);
         c.fill(cx - 34, cy - 31, cx - 25, cy - 25, 0x667DEBFF);
         c.fill(cx - 5, cy - 5, cx + 6, cy + 6, 0xFFFFFFFF);
         c.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xFFBDF5FF);
     }
+    private void drawNeuralLine(DrawContext c, int x1, int y1, int x2, int y2, int color) {
+        int steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+        for (int i = 0; i <= steps; i++) {
+            float p = steps == 0 ? 0f : i / (float) steps;
+            int x = Math.round(x1 + (x2 - x1) * p);
+            int y = Math.round(y1 + (y2 - y1) * p);
+            c.fill(x, y, x + 2, y + 2, color);
+        }
+    }
+
     private void renderVoice(DrawContext c, int x, int y, int accent) {
         int rightX = x + 280;
         c.drawText(textRenderer, Text.literal("ВХОДЯЩИЙ ГОЛОС"), x, y, 0xFF8BE0FF, false);
