@@ -325,18 +325,17 @@ public final class VectorScreen extends Screen {
     }
 
     private void renderSounds(DrawContext c, int x, int y, int accent) {
-        drawLine(c, "ЗВУКИ ИНТЕРФЕЙСА", VectorConfig.uiSounds ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y);
-        drawLine(c, "ГОЛОСОВЫЕ СИГНАЛЫ", VectorConfig.voiceSounds ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 28);
-        drawButton(c, x, y + 45, 145, 27, "UI-ЗВУКИ: ВКЛ/ВЫКЛ", accent);
-        drawButton(c, x + 155, y + 45, 145, 27, "СИГНАЛЫ: ВКЛ/ВЫКЛ", accent);
-        drawButton(c, x, y + 84, 145, 27, "ЗВУК КЛИКА: " + VectorConfig.clickSound.toUpperCase(), accent);
-        drawButton(c, x + 155, y + 84, 145, 27, "ЗВУК СТАРТА: " + VectorConfig.voiceStartSound.toUpperCase(), accent);
-        drawButton(c, x, y + 123, 145, 27, "ЗВУК ОТВЕТА: " + VectorConfig.responseSound.toUpperCase(), accent);
-        drawButton(c, x + 155, y + 123, 145, 27, "ТЕСТ ОТВЕТА", accent);
-        drawButton(c, x, y + 162, 145, 27, "ТЕСТ СТАРТА", accent);
-        drawButton(c, x + 155, y + 162, 145, 27, "ТЕСТ КЛИКА", accent);
+        drawButton(c, x, y + 12, 145, 30, "ЗВУКИ UI: " + (VectorConfig.uiSounds ? "ВКЛ" : "ВЫКЛ"), accent);
+        drawButton(c, x + 155, y + 12, 145, 30, "ГОЛОСОВЫЕ: " + (VectorConfig.voiceSounds ? "ВКЛ" : "ВЫКЛ"), accent);
+        c.drawText(textRenderer, Text.literal("ИНТЕРФЕЙСНЫЕ ЗВУКИ"), x, y + 57, 0xFFD0DFE9, false);
+        drawButton(c, x, y + 73, 240, 30, "КЛИК  ·  " + VectorConfig.clickSound.toUpperCase(), accent);
+        drawButton(c, x + 250, y + 73, 50, 30, "▶", accent);
+        drawButton(c, x, y + 114, 240, 30, "ЗАПИСЬ  ·  " + VectorConfig.voiceStartSound.toUpperCase(), accent);
+        drawButton(c, x + 250, y + 114, 50, 30, "▶", accent);
+        drawButton(c, x, y + 155, 240, 30, "ОТВЕТ  ·  " + VectorConfig.responseSound.toUpperCase(), accent);
+        drawButton(c, x + 250, y + 155, 50, 30, "▶", accent);
+        drawSlider(c, x, y + 205, 300, "ГРОМКОСТЬ ИНТЕРФЕЙСА", VectorConfig.soundVolume);
     }
-
     private void drawModule(DrawContext c, String name, String state, boolean ready, int accent) {
         c.fill(panelX + 185, moduleY, panelX + panelWidth - 20, moduleY + 30, 0x553D5668);
         c.fill(panelX + 185, moduleY, panelX + 187, moduleY + 30, accent);
@@ -546,14 +545,15 @@ public final class VectorScreen extends Screen {
             return super.mouseClicked(mx,my,button);
         }
         if (tab == Tab.SOUNDS) {
-            if (inside(mx,my,x,y+45,x+145,y+72)) VectorConfig.uiSounds=!VectorConfig.uiSounds;
-            else if (inside(mx,my,x+155,y+45,x+300,y+72)) VectorConfig.voiceSounds=!VectorConfig.voiceSounds;
-            else if (inside(mx,my,x,y+84,x+145,y+111)) VectorConfig.clickSound=nextSound(VectorConfig.clickSound);
-            else if (inside(mx,my,x+155,y+84,x+300,y+111)) VectorConfig.voiceStartSound=nextResponseSound(VectorConfig.voiceStartSound);
-            else if (inside(mx,my,x,y+123,x+145,y+150)) VectorConfig.responseSound=nextResponseSound(VectorConfig.responseSound);
-            else if (inside(mx,my,x+155,y+123,x+300,y+150)) { playPreviewSound(); return true; }
-            else if (inside(mx,my,x,y+162,x+145,y+189)) { playPreviewStartSound(); return true; }
-            else if (inside(mx,my,x+155,y+162,x+300,y+189)) { playUiSound(); return true; }
+            if (inside(mx,my,x,y+12,x+145,y+42)) VectorConfig.uiSounds=!VectorConfig.uiSounds;
+            else if (inside(mx,my,x+155,y+12,x+300,y+42)) VectorConfig.voiceSounds=!VectorConfig.voiceSounds;
+            else if (inside(mx,my,x,y+73,x+240,y+103)) VectorConfig.clickSound=nextSound(VectorConfig.clickSound);
+            else if (inside(mx,my,x+250,y+73,x+300,y+103)) { playUiSound(); return true; }
+            else if (inside(mx,my,x,y+114,x+240,y+144)) VectorConfig.voiceStartSound=nextResponseSound(VectorConfig.voiceStartSound);
+            else if (inside(mx,my,x+250,y+114,x+300,y+144)) { playPreviewStartSound(); return true; }
+            else if (inside(mx,my,x,y+155,x+240,y+185)) VectorConfig.responseSound=nextResponseSound(VectorConfig.responseSound);
+            else if (inside(mx,my,x+250,y+155,x+300,y+185)) { playPreviewSound(); return true; }
+            else if (inside(mx,my,x,y+205,x+300,y+227)) { sliderTarget="sound"; setSliderValue(mx); VectorConfig.save(); return true; }
             else return super.mouseClicked(mx,my,button);
             VectorConfig.save(); playUiSound(); return true;
         }
