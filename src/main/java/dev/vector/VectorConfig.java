@@ -33,11 +33,10 @@ public final class VectorConfig {
     public static boolean ttsEnabled = true;
     public static String ttsVoice = "ru_RU-irina-medium";
     public static float ttsVolume = 0.85f;
-    /** click, soft, digital */
-    public static String clickSound = "digital";
-    /** ping, chime, soft */
-    public static String responseSound = "chime";
-    public static String voiceStartSound = "chime";
+    /** soft, ping, glass, pulse, sonar, bloom, ripple */
+    public static String clickSound = "soft";
+    public static String responseSound = "ping";
+    public static String voiceStartSound = "ping";
     public static boolean aiEnabled = false;
     public static String aiProvider = "groq";
     public static String aiApiKey = ""; // legacy migration only
@@ -79,9 +78,9 @@ public final class VectorConfig {
             ttsEnabled = getBoolean(json, "ttsEnabled", true);
             ttsVoice = getString(json, "ttsVoice", "ru_RU-irina-medium");
             ttsVolume = Math.max(0.0f, Math.min(1.0f, getFloat(json, "ttsVolume", 0.85f)));
-            clickSound = getString(json, "clickSound", "digital");
-            responseSound = getString(json, "responseSound", "chime");
-            voiceStartSound = getString(json, "voiceStartSound", "chime");
+            clickSound = normalizeSound(getString(json, "clickSound", "soft"), "soft");
+            responseSound = normalizeSound(getString(json, "responseSound", "ping"), "ping");
+            voiceStartSound = normalizeSound(getString(json, "voiceStartSound", "ping"), "ping");
             aiEnabled = getBoolean(json, "aiEnabled", false);
             aiProvider = getString(json, "aiProvider", "groq");
             aiApiKey = getString(json, "aiApiKey", "");
@@ -140,6 +139,13 @@ public final class VectorConfig {
         } catch (IOException exception) {
             System.err.println("[VECTOR] Не удалось сохранить config.json: " + exception.getMessage());
         }
+    }
+
+    private static String normalizeSound(String value, String fallback) {
+        return switch (value == null ? "" : value.toLowerCase(java.util.Locale.ROOT)) {
+            case "soft", "ping", "glass", "pulse", "sonar", "bloom", "ripple" -> value.toLowerCase(java.util.Locale.ROOT);
+            default -> fallback;
+        };
     }
 
     private static boolean getBoolean(JsonObject json, String key, boolean fallback) {
