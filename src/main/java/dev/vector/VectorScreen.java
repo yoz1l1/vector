@@ -59,19 +59,21 @@ public final class VectorScreen extends Screen {
         int outlineAlpha = Math.min(255, bgAlpha + 42);
         int outline = (outlineAlpha << 24) | (VectorConfig.outlineColor & 0xFFFFFF);
 
-        // The frame follows the opacity slider too; an opaque border used to
-        // make the whole menu look solid even when the panel fill was translucent.
-        drawRounded(c, panelX, panelY, panelWidth, panelHeight, 18, outline);
-        drawRounded(c, panelX + 2, panelY + 2, panelWidth - 4, panelHeight - 4, 16, bg);
-        drawRounded(c, panelX + 20, panelY + 5, 58, 3, 2, accent);
+        // Layered frame, restrained glow and inset surface.
+        drawRounded(c, panelX - 3, panelY - 3, panelWidth + 6, panelHeight + 6, 22, 0x44000000);
+        drawRounded(c, panelX, panelY, panelWidth, panelHeight, 20, outline);
+        drawRounded(c, panelX + 2, panelY + 2, panelWidth - 4, panelHeight - 4, 18, bg);
+        drawRounded(c, panelX + 12, panelY + 51, panelWidth - 24, 1, 1, 0x445C829B);
+        drawRounded(c, panelX + 20, panelY + 5, 76, 3, 2, accent);
+        drawRounded(c, panelX + 20, panelY + 9, 34, 1, 1, 0x667DEBFF);
 
         c.drawText(textRenderer, Text.literal("V.E.C.T.O.R."), panelX + 20, panelY + 15, 0xFFFFFFFF, true);
         c.drawText(textRenderer, Text.literal("PERSONAL AI INTERFACE  /  MINECRAFT CLIENT"), panelX + 20, panelY + 29, 0xFFB7CFDF, false);
         drawIsland(c, mouseX, mouseY, accent);
 
         int sidebarWidth = 154;
-        c.fill(panelX + 10, panelY + 51, panelX + sidebarWidth, panelY + panelHeight - 12, 0x55203040);
-        c.fill(panelX + sidebarWidth, panelY + 51, panelX + sidebarWidth + 1, panelY + panelHeight - 12, outline);
+        drawRounded(c, panelX + 9, panelY + 54, sidebarWidth - 18, panelHeight - 68, 13, 0x66304050);
+        c.fill(panelX + sidebarWidth, panelY + 58, panelX + sidebarWidth + 1, panelY + panelHeight - 18, outline);
         String[] labels = {"ОБЗОР", "ГОЛОС", "ИИ", "МОДУЛИ", "ЦВЕТА", "ЗВУКИ"};
         for (int i = 0; i < Tab.values().length; i++) {
             int ty = panelY + 69 + i * 43;
@@ -84,10 +86,18 @@ public final class VectorScreen extends Screen {
             c.getMatrices().translate(centerX, centerY, 0);
             c.getMatrices().scale(scale, scale, 1f);
             c.getMatrices().translate(-centerX, -centerY, 0);
-            int fill = selected ? 0xCC31566D : hover ? 0x88436F87 : 0x44304050;
-            drawRounded(c, panelX + 17, ty - 7, sidebarWidth - 25, 29, 10, fill);
-            if (selected) drawRounded(c, panelX + 24, ty + 4, 3, 8, 2, accent);
-            c.drawText(textRenderer, Text.literal(labels[i]), panelX + 28, ty + 3,
+            int itemX = panelX + 15, itemY = ty - 8, itemW = sidebarWidth - 22;
+            int fill = selected ? 0xDD294C62 : hover ? 0x99506F83 : 0x333C5364;
+            drawRounded(c, itemX, itemY, itemW, 33, 11, selected ? 0xFF527D94 : 0x66566F80);
+            drawRounded(c, itemX + 1, itemY + 1, itemW - 2, 31, 10, fill);
+            if (selected) {
+                drawRounded(c, itemX + 5, itemY + 7, 3, 19, 2, accent);
+                drawRounded(c, itemX + itemW - 9, itemY + 7, 2, 19, 1, 0x887DEBFF);
+            }
+            String index = "0" + (i + 1);
+            c.drawText(textRenderer, Text.literal(index), panelX + 25, ty + 3,
+                    selected ? accent : 0xFF7892A4, false);
+            c.drawText(textRenderer, Text.literal(labels[i]), panelX + 48, ty + 3,
                     selected || hover ? 0xFFFFFFFF : 0xFFC5D6E2, false);
             c.getMatrices().pop();
         }
@@ -95,7 +105,9 @@ public final class VectorScreen extends Screen {
         int x = panelX + sidebarWidth + 22;
         int y = panelY + 66;
         c.drawText(textRenderer, Text.literal(tabTitle()), x, y, 0xFFFFFFFF, true);
-        c.fill(x, y + 15, panelX + panelWidth - 20, y + 16, outline);
+        c.drawText(textRenderer, Text.literal("VECTOR CONTROL PANEL  /  MODULE " + String.format(java.util.Locale.ROOT, "%02d", tab.ordinal() + 1)),
+                x + 1, y + 12, 0xFF829BAC, false);
+        c.fill(x, y + 25, panelX + panelWidth - 20, y + 26, outline);
 
         float tabFade = ease(Math.min(1f, (System.currentTimeMillis() - tabChangedAt) / 180f));
         c.getMatrices().push();
@@ -129,7 +141,7 @@ public final class VectorScreen extends Screen {
     }
 
     private void renderOverview(DrawContext c, int x, int y, int accent) {
-        int orbX = x + 120, orbY = y + 145;
+        int orbX = x + 120, orbY = y + 132;
         drawOrb(c, orbX, orbY, accent);
         int infoX = x + 270;
         c.drawText(textRenderer, Text.literal("V.E.C.T.O.R."), infoX, y + 46, 0xFFFFFFFF, true);
@@ -412,13 +424,22 @@ public final class VectorScreen extends Screen {
         c.getMatrices().translate(x + w / 2.0, y + h / 2.0, 0);
         c.getMatrices().scale(scale, scale, 1f);
         c.getMatrices().translate(-(x + w / 2.0), -(y + h / 2.0), 0);
-        drawRounded(c, x, y, w, h, Math.min(15, h / 2), hover ? 0xEE526F83 : 0xCC304454);
-        drawRounded(c, x + 1, y + 1, w - 2, h - 2, Math.min(14, (h - 2) / 2), hover ? 0xCC3C596D : 0xAA263B4C);
-        if (hover) drawRounded(c, x + 10, y + 2, w - 20, 1, 1, 0x887DEBFF);
+        int edge = hover ? 0xFF82DFFF : 0x885B8298;
+        int face = hover ? 0xEE42647B : 0xCC263D50;
+        drawRounded(c, x, y + 1, w, h - 1, Math.min(15, h / 2), 0x66000000);
+        drawRounded(c, x, y, w, h, Math.min(15, h / 2), edge);
+        drawRounded(c, x + 1, y + 1, w - 2, h - 2, Math.min(14, (h - 2) / 2), face);
+        drawRounded(c, x + 8, y + 3, Math.max(12, w - 16), 1, 1, hover ? 0xAAE5FAFF : 0x557DEBFF);
+        if (hover) {
+            drawRounded(c, x + 3, y + 4, 2, h - 8, 1, 0xFF7DEBFF);
+            drawRounded(c, x + w - 5, y + 4, 2, h - 8, 1, 0x667DEBFF);
+        }
         if (System.currentTimeMillis() - lastClickAt < 150 && inside(lastClickX, lastClickY, x, y, x + w, y + h)) {
             drawRounded(c, x, y, w, h, Math.min(15, h / 2), 0x55FFFFFF);
         }
-        c.drawText(textRenderer, Text.literal(label), x + Math.max(8, (w - textRenderer.getWidth(label)) / 2), y + (h - 8) / 2, 0xFFFFFFFF, false);
+        int labelWidth = textRenderer.getWidth(label);
+        c.drawText(textRenderer, Text.literal(label), x + Math.max(8, (w - labelWidth) / 2),
+                y + (h - 8) / 2, hover ? 0xFFFFFFFF : 0xFFE5F0F6, false);
         c.getMatrices().pop();
     }
 
