@@ -40,6 +40,9 @@ public final class VectorScreen extends Screen {
 
     @Override
     public void render(DrawContext c, int mouseX, int mouseY, float delta) {
+        float uiScale = Math.max(0.55f, Math.min(1.0f, VectorConfig.uiScale));
+        mouseX = Math.round((mouseX - width / 2.0f) / uiScale + width / 2.0f);
+        mouseY = Math.round((mouseY - height / 2.0f) / uiScale + height / 2.0f);
         pointerX = mouseX;
         pointerY = mouseY;
         panelWidth = Math.min(760, width - 24);
@@ -50,7 +53,7 @@ public final class VectorScreen extends Screen {
         float open = ease(Math.min(1f, (System.currentTimeMillis() - openedAt) / 260f));
         c.getMatrices().push();
         c.getMatrices().translate(width / 2.0, height / 2.0, 0);
-        c.getMatrices().scale(0.96f + 0.04f * open, 0.96f + 0.04f * open, 1f);
+        c.getMatrices().scale((0.96f + 0.04f * open) * uiScale, (0.96f + 0.04f * open) * uiScale, 1f);
         c.getMatrices().translate(-width / 2.0, -height / 2.0, 0);
 
         int bgAlpha = Math.round(MathHelper.clamp(VectorConfig.backgroundOpacity, 15, 95) * 2.55f);
@@ -74,7 +77,7 @@ public final class VectorScreen extends Screen {
         int sidebarWidth = 154;
         drawRounded(c, panelX + 9, panelY + 54, sidebarWidth - 18, panelHeight - 68, 13, 0x66304050);
         c.fill(panelX + sidebarWidth, panelY + 58, panelX + sidebarWidth + 1, panelY + panelHeight - 18, outline);
-        String[] labels = {"ОБЗОР", "ГОЛОС", "ИИ", "МОДУЛИ", "ЦВЕТА", "ЗВУКИ"};
+        String[] labels = {"ОБЗОР", "ГОЛОС", "ИИ", "МОДУЛИ", "ПЕРСОНАЛИЗАЦИЯ", "ЗВУКИ"};
         for (int i = 0; i < Tab.values().length; i++) {
             int ty = panelY + 69 + i * 43;
             boolean selected = tab == Tab.values()[i];
@@ -121,7 +124,7 @@ public final class VectorScreen extends Screen {
             case SOUNDS -> renderSounds(c, x, y + 29, accent);
         }
         c.getMatrices().pop();
-        c.drawText(textRenderer, Text.literal("J  /  ЗАКРЫТЬ"), panelX + panelWidth - 100, panelY + panelHeight - 24, 0xFF91A9B8, false);
+        c.drawText(textRenderer, Text.literal(keyName(VectorConfig.menuKey) + "  /  ЗАКРЫТЬ"), panelX + panelWidth - 100, panelY + panelHeight - 24, 0xFF91A9B8, false);
         c.getMatrices().pop();
         super.render(c, mouseX, mouseY, delta);
     }
@@ -330,9 +333,8 @@ public final class VectorScreen extends Screen {
         c.drawText(textRenderer, Text.literal(hex), x + 251, y + 120, 0xFFFFFFFF, false);
         drawSlider(c, x, y + 246, 300, "ПРОЗРАЧНОСТЬ ПАНЕЛИ",
                 (95 - VectorConfig.backgroundOpacity) / 80.0f);
-        c.drawText(textRenderer, Text.literal("ПЕРЕТАСКИВАЙ МАРКЕР ПО ПАЛИТРЕ И ПОЛОСЕ ОТТЕНКА"),
-                x, y + 282, 0xFFBFD0DC, false);
-        c.drawText(textRenderer, Text.literal("Изменения применяются сразу"), x, y + 300, 0xFF91A9B8, false);
+        drawSlider(c, x, y + 282, 300, "МАСШТАБ МЕНЮ", (VectorConfig.uiScale - 0.55f) / 0.45f);
+        c.drawText(textRenderer, Text.literal("Размер применяется сразу и сохраняется"), x, y + 310, 0xFF91A9B8, false);
     }
 
     private void drawColorField(DrawContext c, int x, int y, int w, int h) {
@@ -505,6 +507,7 @@ public final class VectorScreen extends Screen {
         if ("sound".equals(sliderTarget)) VectorConfig.soundVolume = value;
         else if ("opacity".equals(sliderTarget)) VectorConfig.backgroundOpacity = 95 - Math.round(value * 80f);
         else if ("tts".equals(sliderTarget)) VectorConfig.ttsVolume = value;
+        else if ("uiscale".equals(sliderTarget)) VectorConfig.uiScale = 0.55f + value * 0.45f;
     }
 
     private void drawPalette(DrawContext c, int x, int y, int[] colors, int selected) {
@@ -593,6 +596,9 @@ public final class VectorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        float uiScale = Math.max(0.55f, Math.min(1.0f, VectorConfig.uiScale));
+        mx = (mx - width / 2.0f) / uiScale + width / 2.0f;
+        my = (my - height / 2.0f) / uiScale + height / 2.0f;
         if (button != 0) return super.mouseClicked(mx, my, button);
         lastClickX = mx; lastClickY = my; lastClickAt = System.currentTimeMillis();
         for (int i = 0; i < Tab.values().length; i++) {
@@ -671,6 +677,7 @@ public final class VectorScreen extends Screen {
             if (inside(mx,my,x,y+59,x+240,y+203)) { sliderTarget="color"; updatePicker(mx,my,false); return true; }
             if (inside(mx,my,x,y+214,x+240,y+226)) { sliderTarget="hue"; updatePicker(mx,my,true); return true; }
             if (inside(mx,my,x,y+246,x+300,y+268)) { sliderTarget="opacity"; setSliderValue(mx); VectorConfig.save(); return true; }
+            if (inside(mx,my,x,y+282,x+300,y+304)) { sliderTarget="uiscale"; setSliderValue(mx); VectorConfig.save(); return true; }
             return super.mouseClicked(mx,my,button);
         }
         if (tab == Tab.SOUNDS) {
