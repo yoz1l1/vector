@@ -29,12 +29,31 @@ public final class GameActions {
             return true;
         }
 
+        // Fixed, explicit allow-list of server menu commands. Never pass arbitrary
+        // recognized speech through as a slash command.
+        String normalized = command.replaceAll("[!?.]+$", "").trim();
+        String serverCommand = switch (normalized) {
+            case "открой паспорт", "открой мне паспорт", "паспорт" -> "pass";
+            case "открой медкарту", "открой мед карту", "медкарта", "мед карта" -> "medcard";
+            case "открой вызовы", "открой вызов", "вызовы", "вызов" -> "calls";
+            default -> null;
+        };
+        if (serverCommand != null) {
+            client.player.networkHandler.sendChatCommand(serverCommand);
+            feedback(client, switch (serverCommand) {
+                case "pass" -> "Открываю паспорт.";
+                case "medcard" -> "Открываю медицинскую карту.";
+                default -> "Открываю вызовы.";
+            });
+            return true;
+        }
+
         String message = extractChatMessage(spokenText.trim());
         if (message != null) {
             if (message.isBlank()) {
                 feedback(client, "Не расслышал текст для чата.");
             } else if (message.startsWith("/")) {
-                feedback(client, "Голосовая отправка slash-команд отключена.");
+                feedback(client, "Произвольные slash-команды запрещены. Доступны только паспорт, медкарта и вызовы.");
             } else {
                 client.player.networkHandler.sendChatMessage(message);
                 feedback(client, "Отправлено в чат.");
