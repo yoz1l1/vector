@@ -53,13 +53,12 @@ public final class VectorHud {
         if (maxWidth < 160) return;
         int innerWidth = maxWidth - 22;
 
-        List<net.minecraft.text.OrderedText> lines = new ArrayList<>();
-        if (!request.isBlank()) {
-            lines.addAll(client.textRenderer.wrapLines(Text.literal("Вы: " + request), innerWidth));
-        }
-        if (!response.isBlank()) {
-            lines.addAll(client.textRenderer.wrapLines(Text.literal("V.E.C.T.O.R.: " + response), innerWidth));
-        }
+        List<net.minecraft.text.OrderedText> requestLines = request.isBlank()
+                ? new ArrayList<>() : client.textRenderer.wrapLines(Text.literal("Вы: " + request), innerWidth);
+        List<net.minecraft.text.OrderedText> responseLines = response.isBlank()
+                ? new ArrayList<>() : client.textRenderer.wrapLines(Text.literal("V.E.C.T.O.R.: " + response), innerWidth);
+        List<net.minecraft.text.OrderedText> lines = new ArrayList<>(requestLines);
+        lines.addAll(responseLines);
 
         int lineHeight = 11;
         int maxPanelHeight = Math.max(42, Math.min(150, screenHeight - 28));
@@ -85,11 +84,15 @@ public final class VectorHud {
                 x + 10, y + 7, accent, false);
 
         int drawY = y + 20;
-        for (net.minecraft.text.OrderedText line : lines) {
-            boolean isResponse = !response.isBlank()
-                    && lines.indexOf(line) >= 0;
-            context.drawText(client.textRenderer, line, x + 10, drawY,
-                    isResponse ? primary : secondary, false);
+        int skipped = Math.max(0, lines.size() - maxLines);
+        int requestSkip = Math.min(skipped, requestLines.size());
+        for (int i = requestSkip; i < requestLines.size() && drawY < y + panelHeight - 4; i++) {
+            context.drawText(client.textRenderer, requestLines.get(i), x + 10, drawY, secondary, false);
+            drawY += lineHeight;
+        }
+        int responseSkip = Math.max(0, skipped - requestLines.size());
+        for (int i = responseSkip; i < responseLines.size() && drawY < y + panelHeight - 4; i++) {
+            context.drawText(client.textRenderer, responseLines.get(i), x + 10, drawY, primary, false);
             drawY += lineHeight;
         }
     }
