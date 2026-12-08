@@ -197,7 +197,7 @@ public final class VectorScreen extends Screen {
             modelFocused = inside(mouseX, mouseY, x, y + 80, x + 330, y + 107);
             if (inside(mouseX, mouseY, x, y + 27, x + 330, y + 54)) {
                 VectorConfig.aiProvider = VectorConfig.aiProvider.equals("groq") ? "gemini" : "groq";
-                modelDraft = VectorConfig.aiProvider.equals("gemini") ? "gemini-2.0-flash" : "openai/gpt-oss-120b";
+                modelDraft = VectorConfig.aiProvider.equals("gemini") ? "gemini-2.5-flash" : "openai/gpt-oss-120b";
                 VectorConfig.aiModel = modelDraft;
                 VectorConfig.save();
                 keyFocused = modelFocused = false;
@@ -206,7 +206,7 @@ public final class VectorScreen extends Screen {
             if (inside(mouseX, mouseY, x, y + 174, x + 158, y + 202)) {
                 if (!keyDraft.isBlank()) VectorConfig.aiApiKey = keyDraft.trim();
                 VectorConfig.aiModel = modelDraft.trim().isEmpty()
-                        ? (VectorConfig.aiProvider.equals("gemini") ? "gemini-2.0-flash" : "openai/gpt-oss-120b")
+                        ? (VectorConfig.aiProvider.equals("gemini") ? "gemini-2.5-flash" : "openai/gpt-oss-120b")
                         : modelDraft.trim();
                 if (VectorConfig.aiApiKey != null && !VectorConfig.aiApiKey.isBlank()) VectorConfig.aiEnabled = true;
                 VectorConfig.save();
