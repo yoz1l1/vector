@@ -185,32 +185,31 @@ public final class VectorScreen extends Screen {
     }
 
     private void renderVoice(DrawContext c, int x, int y, int accent) {
-        drawLine(c, "СОСТОЯНИЕ", VectorConfig.voiceEnabled ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН", x, y);
+        drawLine(c, "МИКРОФОН", VectorConfig.voiceEnabled ? "АКТИВЕН" : "ОТКЛЮЧЁН", x, y);
         drawLine(c, "КЛАВИША ЗАПИСИ", keyName(VectorConfig.pushToTalkKey) + " / УДЕРЖИВАТЬ", x, y + 25);
         drawLine(c, "КЛАВИША МЕНЮ", keyName(VectorConfig.menuKey), x, y + 50);
-        drawLine(c, "РАСПОЗНАВАНИЕ", "VOSK / 16 KHZ / MONO", x, y + 75);
-        drawLine(c, "ОБРАБОТКА", "ЛОКАЛЬНО НА ПК", x, y + 100);
-        drawButton(c, x, y + 130, 300, 26, VectorConfig.voiceEnabled ? "ОТКЛЮЧИТЬ МИКРОФОН" : "ВКЛЮЧИТЬ МИКРОФОН", accent);
-        drawButton(c, x, y + 165, 145, 26, bindingAction != null && bindingAction.equals("ptt") ? "НАЖМИ КЛАВИШУ..." : "БИНД ЗАПИСИ", accent);
-        drawButton(c, x + 155, y + 165, 145, 26, bindingAction != null && bindingAction.equals("menu") ? "НАЖМИ КЛАВИШУ..." : "БИНД МЕНЮ", accent);
-        drawLine(c, "ОЗВУЧКА ОТВЕТОВ", VectorConfig.ttsEnabled ? "ВКЛЮЧЕНА" : "ВЫКЛЮЧЕНА", x, y + 205);
-        drawLine(c, "СИСТЕМНЫЙ ГОЛОС", currentVoiceLabel(), x, y + 225);
-        drawButton(c, x, y + 246, 145, 26, VectorConfig.ttsEnabled ? "TTS: ВКЛЮЧЁН" : "TTS: ВЫКЛЮЧЕН", accent);
-        drawButton(c, x + 155, y + 246, 145, 26, "СМЕНИТЬ ГОЛОС", accent);
-        drawButton(c, x, y + 281, 300, 26, "ПРОВЕРИТЬ ЗВУЧАНИЕ", accent);
-        drawSlider(c, x, y + 317, 300, "ГРОМКОСТЬ TTS", VectorConfig.ttsVolume);
-        c.drawText(textRenderer, Text.literal(VoiceOutput.getLastError().isBlank()
-                ? "Озвучка Windows работает локально, без облака."
-                : VoiceOutput.getLastError()), x, y + 341, 0xFFBFD0DC, false);
+        drawLine(c, "РАСПОЗНАВАНИЕ", "VOSK · ЛОКАЛЬНО", x, y + 75);
+        drawButton(c, x, y + 105, 300, 26, VectorConfig.voiceEnabled ? "ОТКЛЮЧИТЬ МИКРОФОН" : "ВКЛЮЧИТЬ МИКРОФОН", accent);
+        drawButton(c, x, y + 139, 145, 26, bindingAction != null && bindingAction.equals("ptt") ? "НАЖМИ КЛАВИШУ..." : "БИНД ЗАПИСИ", accent);
+        drawButton(c, x + 155, y + 139, 145, 26, bindingAction != null && bindingAction.equals("menu") ? "НАЖМИ КЛАВИШУ..." : "БИНД МЕНЮ", accent);
+        drawLine(c, "НЕЙРО-ОЗВУЧКА SILERO", VectorConfig.ttsEnabled ? "ВКЛЮЧЕНА" : "ВЫКЛЮЧЕНА", x, y + 177);
+        drawButton(c, x, y + 195, 300, 24, VectorConfig.ttsEnabled ? "ОЗВУЧКА: ВКЛЮЧЕНА" : "ОЗВУЧКА: ВЫКЛЮЧЕНА", accent);
+        drawVoiceChoice(c, x, y + 229, 0, "aidar", accent);
+        drawVoiceChoice(c, x + 155, y + 229, 1, "baya", accent);
+        drawVoiceChoice(c, x, y + 261, 2, "kseniya", accent);
+        drawVoiceChoice(c, x + 155, y + 261, 3, "eugene", accent);
+        drawSlider(c, x, y + 299, 300, "ГРОМКОСТЬ ОЗВУЧКИ", VectorConfig.ttsVolume);
+        String status = VoiceOutput.getLastError().isBlank() ? "SILERO ГОТОВ" : "SILERO НЕ ПОДКЛЮЧЁН";
+        c.drawText(textRenderer, Text.literal(status), x, y + 327,
+                VoiceOutput.getLastError().isBlank() ? 0xFF8BF0BD : 0xFFFFB68B, false);
     }
 
-    private String currentVoiceLabel() {
-        String selected = VectorConfig.ttsVoice;
-        if (selected == null || selected.isBlank()) selected = "По умолчанию Windows";
-        if (selected.length() > 35) selected = selected.substring(0, 32) + "...";
-        return selected;
+    private void drawVoiceChoice(DrawContext c, int x, int y, int index, String voice, int accent) {
+        boolean selected = voice.equals(VectorConfig.ttsVoice);
+        String label = (selected ? "✓ " : "") + voice.toUpperCase(java.util.Locale.ROOT);
+        drawButton(c, x, y, 108, 26, label, selected ? 0xFF70E1B2 : accent);
+        drawButton(c, x + 113, y, 32, 26, "▶", accent);
     }
-
     private void renderAI(DrawContext c, int x, int y, int accent) {
         drawLine(c, "ПОДКЛЮЧЕНИЕ", aiStatus(), x, y);
         drawButton(c, x, y + 27, 330, 27, "ПРОВАЙДЕР: " + VectorConfig.aiProvider.toUpperCase() + "  /  СМЕНИТЬ", accent);
