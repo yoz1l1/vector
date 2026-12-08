@@ -30,7 +30,7 @@ public final class VoiceOutput {
     private static final String PIPER_ARCHIVE =
             "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip";
     private static final String VOICE_BASE =
-            "https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/irina/medium/";
+            "https://huggingface.co/rhasspy/piper-voices/resolve/2f8dbe0/ru/ru_RU/irina/medium/";
     private static final String VOICE_MODEL = "ru_RU-irina-medium.onnx";
     private static final String VOICE_CONFIG = VOICE_MODEL + ".json";
     private static final String MODEL_SHA256 =
@@ -257,6 +257,10 @@ public final class VoiceOutput {
             builder.redirectError(log.toFile());
             process = builder.start();
             activeProcess = process;
+            if (generation != GENERATION.get()) {
+                process.destroyForcibly();
+                throw new InterruptedException("Озвучка остановлена.");
+            }
             try (OutputStreamWriter writer = new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8)) {
                 writer.write(text);
                 writer.write("\n");
