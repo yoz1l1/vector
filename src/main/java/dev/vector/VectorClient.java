@@ -20,6 +20,9 @@ public final class VectorClient implements ClientModInitializer {
     private static boolean recording;
     private static boolean pushToTalkWasPressed;
     private VoiceInput voiceInput;
+    private static VoiceInput promptVoiceInput;
+    private static volatile java.util.function.Consumer<String> promptListener;
+    private static volatile boolean promptRecording;
 
     public static void rebindPushToTalk(int keyCode) {
         VectorConfig.pushToTalkKey = keyCode;
@@ -75,6 +78,17 @@ public final class VectorClient implements ClientModInitializer {
                     }
                 }));
 
+        promptVoiceInput = new VoiceInput(modelPath,
+                text -> MinecraftClient.getInstance().execute(() -> {
+                    promptRecording = false;
+                    java.util.function.Consumer<String> listener = promptListener;
+                    if (listener != null && !text.isBlank()) listener.accept(text);
+                }),
+                error -> MinecraftClient.getInstance().execute(() -> {
+                    promptRecording = false;
+                    VectorHud.setProviderNotice("Vosk: " + error);
+                }));
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             GameAgent.tick(client);
             while (menuKey.wasPressed()) {
@@ -95,7 +109,7 @@ public final class VectorClient implements ClientModInitializer {
             pushToTalkWasPressed = pressed;
         });
 
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> { voiceInput.close(); VoiceOutput.stop(); });
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> { voiceInput.close(); if (promptVoiceInput != null) promptVoiceInput.close(); VoiceOutput.stop(); });
 
         HudRenderCallback.EVENT.register((drawContext, tickDelta) -> {
             VectorHud.render(drawContext);
@@ -124,6 +138,21 @@ public final class VectorClient implements ClientModInitializer {
             }
         });
     }
+
+    public static boolean togglePromptDictation(java.util.function.Consumer<String> listener) {
+        if (promptVoiceInput == null) return false;
+        if (promptRecording) {
+            promptRecording = false;
+            promptVoiceInput.stop();
+            promptListener = null;
+            return false;
+        }
+        promptListener = listener;
+        promptRecording = promptVoiceInput.start();
+        return promptRecording;
+    }
+
+    public static boolean isPromptRecording() { return promptRecording; }
 
     private static void drawRounded(net.minecraft.client.gui.DrawContext context, int x, int y,
                                     int width, int height, int color) {
