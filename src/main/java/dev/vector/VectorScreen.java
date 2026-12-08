@@ -24,7 +24,7 @@ public final class VectorScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context);
+        renderBackground(context, mouseX, mouseY, delta);
         panelWidth = Math.min(520, width - 24);
         panelHeight = Math.min(320, height - 24);
         panelX = (width - panelWidth) / 2;
