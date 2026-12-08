@@ -74,14 +74,14 @@ public final class VectorScreen extends Screen {
         c.drawText(textRenderer, Text.literal("PERSONAL AI INTERFACE  /  MINECRAFT CLIENT"), panelX + 20, panelY + 29, 0xFFB7CFDF, false);
         drawIsland(c, mouseX, mouseY, accent);
 
-        int sidebarWidth = 154;
+        int sidebarWidth = 144;
         drawRounded(c, panelX + 9, panelY + 54, sidebarWidth - 18, panelHeight - 68, 13, 0x66304050);
         c.fill(panelX + sidebarWidth, panelY + 58, panelX + sidebarWidth + 1, panelY + panelHeight - 18, outline);
         String[] labels = {"ОБЗОР", "ГОЛОС", "ИИ", "МОДУЛИ", "ПЕРСОНАЛИЗАЦИЯ", "ЗВУКИ"};
         for (int i = 0; i < Tab.values().length; i++) {
             int ty = panelY + 69 + i * 43;
             boolean selected = tab == Tab.values()[i];
-            boolean hover = inside(mouseX, mouseY, panelX + 17, ty - 7, panelX + sidebarWidth - 8, ty + 22);
+            boolean hover = inside(mouseX, mouseY, panelX + 17, ty - 7, panelX + sidebarWidth - 16, ty + 22);
             tabHover[i] = MathHelper.clamp(tabHover[i] + (hover ? 0.18f : -0.18f), 0f, 1f);
             float scale = 1.0f + 0.025f * ease(tabHover[i]);
             float centerX = panelX + 80f, centerY = ty + 7f;
@@ -89,7 +89,7 @@ public final class VectorScreen extends Screen {
             c.getMatrices().translate(centerX, centerY, 0);
             c.getMatrices().scale(scale, scale, 1f);
             c.getMatrices().translate(-centerX, -centerY, 0);
-            int itemX = panelX + 15, itemY = ty - 8, itemW = sidebarWidth - 22;
+            int itemX = panelX + 18, itemY = ty - 8, itemW = sidebarWidth - 34;
             int fill = selected ? 0xDD294C62 : hover ? 0x99506F83 : 0x333C5364;
             drawRounded(c, itemX, itemY, itemW, 33, 11, selected ? 0xFF527D94 : 0x66566F80);
             drawRounded(c, itemX + 1, itemY + 1, itemW - 2, 31, 10, fill);
