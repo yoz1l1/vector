@@ -42,6 +42,8 @@ public final class VoiceOutput {
     private static final AtomicLong GENERATION = new AtomicLong();
     private static final Object INSTALL_LOCK = new Object();
     private static final Object PLAYBACK_LOCK = new Object();
+    private static final java.util.concurrent.ConcurrentMap<String, Path> PREPARED_RUNTIME = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<String> VERIFIED_VOICES = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static volatile String lastError = "Piper будет установлен при первом запуске озвучки.";
     private static volatile SourceDataLine activeLine;
     private static volatile Process activeProcess;
@@ -156,14 +158,17 @@ public final class VoiceOutput {
             Path selectedModel = modelPath(voice);
             Path selectedConfig = configPath(voice);
             boolean modelValid = Files.isRegularFile(selectedModel)
-                    && modelHash(voice).equalsIgnoreCase(sha256(selectedModel));
+                    && (VERIFIED_VOICES.contains(voice) || modelHash(voice).equalsIgnoreCase(sha256(selectedModel)));
             boolean configValid = Files.isRegularFile(selectedConfig);
             if (configValid && DMITRI.equals(voice)) {
                 String configText = Files.readString(selectedConfig, StandardCharsets.UTF_8);
                 configValid = configText.contains("piper_version") && configText.contains("1.0.0")
                         && !configText.contains("vowel_clusters");
             }
-            if (Files.isRegularFile(exe) && modelValid && configValid) return;
+            if (Files.isRegularFile(exe) && modelValid && configValid) {
+                VERIFIED_VOICES.add(voice);
+                return;
+            }
 
             String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
             String arch = System.getProperty("os.arch", "").toLowerCase(java.util.Locale.ROOT);
@@ -207,6 +212,7 @@ public final class VoiceOutput {
                 if (Files.size(temp) < 1000L) throw new IllegalStateException("Файл конфигурации голоса повреждён.");
                 Files.move(temp, config, StandardCopyOption.REPLACE_EXISTING);
             }
+            VERIFIED_VOICES.add(voice);
             lastError = "PIPER ГОТОВ · ЛОКАЛЬНО";
         }
     }
@@ -295,6 +301,9 @@ public final class VoiceOutput {
      * working copy of the runtime and voice files on the system drive.
      */
     private static Path prepareAsciiRuntime(String voice) throws Exception {
+        String selected = selectedVoice(voice);
+        Path cached = PREPARED_RUNTIME.get(selected);
+        if (cached != null && Files.isRegularFile(cached)) return cached;
         Path sourceExe = findExecutable();
         if (!Files.isRegularFile(sourceExe)) {
             throw new IllegalStateException("Не найден piper.exe. Переустанови компоненты Piper.");
@@ -331,6 +340,7 @@ public final class VoiceOutput {
         if (!Files.isRegularFile(executable)) {
             throw new IllegalStateException("Не удалось подготовить Piper в ASCII-папке.");
         }
+        PREPARED_RUNTIME.put(selected, executable);
         return executable;
     }
 
@@ -353,7 +363,9 @@ public final class VoiceOutput {
         try {
             ProcessBuilder builder = new ProcessBuilder(
                     exe.toString(), "--model", voices.resolve(modelFile(voice)).toString(),
-                    "--config", voices.resolve(configFile(voice)).toString(), "--output_file", wav.toString());
+                    "--config", voices.resolve(configFile(voice)).toString(),
+                    "--length_scale", "0.82", "--sentence_silence", "0.10",
+                    "--output_file", wav.toString());
             builder.directory(exe.getParent().toFile());
             builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
             builder.redirectError(log.toFile());
