@@ -160,7 +160,7 @@ public final class VoiceOutput {
             boolean configValid = Files.isRegularFile(selectedConfig);
             if (configValid && DMITRI.equals(voice)) {
                 String configText = Files.readString(selectedConfig, StandardCharsets.UTF_8);
-                configValid = configText.contains("\\"piper_version\\": \\"1.0.0\\"")
+                configValid = configText.contains("piper_version") && configText.contains("1.0.0")
                         && !configText.contains("vowel_clusters");
             }
             if (Files.isRegularFile(exe) && modelValid && configValid) return;
@@ -214,7 +214,7 @@ public final class VoiceOutput {
     private static boolean configCompatibleWithLegacyPiper(Path config) {
         try {
             String content = Files.readString(config, StandardCharsets.UTF_8);
-            return content.contains("\\"piper_version\\": \\"1.0.0\\"")
+            return content.contains("piper_version") && content.contains("1.0.0")
                     && !content.contains("vowel_clusters");
         } catch (Exception ignored) {
             return false;
