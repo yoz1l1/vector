@@ -126,97 +126,96 @@ public final class VectorScreen extends Screen {
     }
 
     private void renderOverview(DrawContext c, int x, int y, int accent) {
-        int orbX = x + 90, orbY = y + 132;
+        int orbX = x + 120, orbY = y + 145;
         drawOrb(c, orbX, orbY, accent);
-        c.drawText(textRenderer, Text.literal("V.E.C.T.O.R."), x + 220, y + 40, 0xFFFFFFFF, true);
-        c.drawText(textRenderer, Text.literal("ИИ-ПОМОЩНИК"), x + 220, y + 56, accent, false);
-        c.drawText(textRenderer, Text.literal("Система готова к работе"), x + 220, y + 82, 0xFFD4E2EB, false);
-        drawLine(c, "ГОЛОС", VectorConfig.voiceEnabled ? "АКТИВЕН" : "ОТКЛЮЧЁН", x + 220, y + 112);
-        drawLine(c, "РАСПОЗНАВАНИЕ", "VOSK / LOCAL", x + 220, y + 134);
-        drawLine(c, "НЕЙРОСЕТЬ", aiStatus(), x + 220, y + 156);
+        int infoX = x + 270;
+        c.drawText(textRenderer, Text.literal("V.E.C.T.O.R."), infoX, y + 46, 0xFFFFFFFF, true);
+        c.drawText(textRenderer, Text.literal("PERSONAL AI COMPANION"), infoX, y + 65, accent, false);
+        c.drawText(textRenderer, Text.literal("Голосовой интерфейс для Minecraft"), infoX, y + 91, 0xFFD4E2EB, false);
+        drawLine(c, "ГОЛОС", VectorConfig.voiceEnabled ? "АКТИВЕН" : "ОТКЛЮЧЁН", infoX, y + 125);
+        drawLine(c, "РАСПОЗНАВАНИЕ", "VOSK / LOCAL", infoX, y + 148);
+        drawLine(c, "ОЗВУЧКА", "PIPER / LOCAL", infoX, y + 171);
+        drawLine(c, "НЕЙРОСЕТЬ", aiStatus(), infoX, y + 194);
         c.fill(x, y + 244, panelX + panelWidth - 22, y + 286, 0x553A5669);
-        c.drawText(textRenderer, Text.literal("МИКРОФОН АКТИВЕН ПРИ УДЕРЖАНИИ " + keyName(VectorConfig.pushToTalkKey) + "."), x + 12, y + 254, 0xFFE0EDF4, false);
-        c.drawText(textRenderer, Text.literal("В облако отправляется распознанный текст, не аудио."), x + 12, y + 269, 0xFFB8CCD9, false);
+        c.drawText(textRenderer, Text.literal("УДЕРЖИВАЙ " + keyName(VectorConfig.pushToTalkKey) + " ДЛЯ РАЗГОВОРА"), x + 12, y + 254, 0xFFE0EDF4, false);
+        c.drawText(textRenderer, Text.literal("Распознавание и озвучка выполняются локально."), x + 12, y + 269, 0xFFB8CCD9, false);
     }
-
     private void drawOrb(DrawContext c, int cx, int cy, int accent) {
         long time = System.currentTimeMillis();
-        int r = 54;
-        c.fill(cx-r-18, cy-1, cx+r+18, cy+1, 0x223BBDD9);
-        c.fill(cx-1, cy-r-18, cx+1, cy+r+18, 0x223BBDD9);
-        int ar=(accent>>16)&255, ag=(accent>>8)&255, ab=accent&255;
-        for (int yy=-r; yy<=r; yy++) {
-            double ny=(double)yy/r;
-            double edge=Math.sqrt(Math.max(0.0,1.0-ny*ny));
-            int half=(int)(edge*r);
-            for (int xx=-half; xx<=half; xx++) {
-                double nx=(double)xx/r;
-                double light=Math.max(0.0,1.0-Math.sqrt((nx+0.34)*(nx+0.34)+(ny+0.38)*(ny+0.38))*0.92);
-                double shade=0.36+0.38*edge+0.30*light;
-                int shimmer=(int)(Math.sin(time/420.0+yy*0.09+xx*0.045)*7);
-                int rr=Math.max(0,Math.min(255,(int)(ar*shade)+shimmer));
-                int gg=Math.max(0,Math.min(255,(int)(ag*shade)+shimmer));
-                int bb=Math.max(0,Math.min(255,(int)(ab*shade)+shimmer));
-                int alpha=(int)(225+30*edge);
-                c.fill(cx+xx,cy+yy,cx+xx+1,cy+yy+1,(alpha<<24)|(rr<<16)|(gg<<8)|bb);
-            }
-            if (yy%5==0) {
-                int lineHalf=(int)(edge*r);
-                c.fill(cx-lineHalf,cy+yy,cx+lineHalf,cy+yy+1,0x337DEBFF);
-            }
-        }
-        // Curved meridian highlights give the sphere depth without a heavyweight 3D renderer.
-        for (int yy=-r+5; yy<r-4; yy+=2) {
-            double edge=Math.sqrt(Math.max(0.0,1.0-(double)(yy*yy)/(r*r)));
-            int arc=(int)(Math.cos((double)yy/r*1.35)*r*0.52);
-            int extent=(int)(edge*2);
-            c.fill(cx+arc,cy+yy,cx+arc+2,cy+yy+2,0x997DEBFF);
-            c.fill(cx-arc-1,cy+yy,cx-arc+1,cy+yy+2,0x557DEBFF);
-        }
-        c.fill(cx-22,cy-30,cx+1,cy-27,0xAAE9FCFF);
-        c.fill(cx-30,cy-24,cx-24,cy-19,0x667DEBFF);
-        int orbit=(int)(time/22L%360L);
-        for(int ring=0;ring<3;ring++) {
-            double phase=Math.toRadians(orbit+ring*120);
-            int px=cx+(int)(Math.cos(phase)*(r+11));
-            int py=cy+(int)(Math.sin(phase)*(r*0.42+8));
-            c.fill(px-3,py-3,px+4,py+4,0x5539CFFF);
-            c.fill(px-1,py-1,px+2,py+2,0xFFFFFFFF);
-        }
-        c.fill(cx-3,cy-3,cx+4,cy+4,0xFFFFFFFF);
-    }
+        int r = 76;
+        int ar = (accent >> 16) & 255, ag = (accent >> 8) & 255, ab = accent & 255;
 
+        // Soft outer aura, built from horizontal bands to keep rendering inexpensive.
+        for (int yy = -r - 18; yy <= r + 18; yy += 2) {
+            double ny = Math.abs((double) yy / (r + 18));
+            int half = (int) (Math.sqrt(Math.max(0.0, 1.0 - ny * ny)) * (r + 18));
+            int alpha = Math.max(0, (int) (24 * (1.0 - ny)));
+            if (alpha > 0) c.fill(cx - half, cy + yy, cx + half, cy + yy + 2, (alpha << 24) | (accent & 0xFFFFFF));
+        }
+
+        // Main sphere with a shaded scanline gradient.
+        for (int yy = -r; yy <= r; yy += 2) {
+            double ny = (double) yy / r;
+            double edge = Math.sqrt(Math.max(0.0, 1.0 - ny * ny));
+            int half = (int) (edge * r);
+            for (int xx = -half; xx <= half; xx += 2) {
+                double nx = (double) xx / r;
+                double light = Math.max(0.0, 1.0 - Math.sqrt((nx + 0.34) * (nx + 0.34) + (ny + 0.38) * (ny + 0.38)) * 0.92);
+                double shade = 0.28 + 0.42 * edge + 0.42 * light;
+                int shimmer = (int) (Math.sin(time / 430.0 + yy * 0.07 + xx * 0.035) * 5);
+                int rr = Math.max(0, Math.min(255, (int) (ar * shade) + shimmer));
+                int gg = Math.max(0, Math.min(255, (int) (ag * shade) + shimmer));
+                int bb = Math.max(0, Math.min(255, (int) (ab * shade) + shimmer));
+                c.fill(cx + xx, cy + yy, cx + xx + 2, cy + yy + 2, 0xE8000000 | (rr << 16) | (gg << 8) | bb);
+            }
+        }
+
+        // Two orbital rings and animated signal nodes.
+        for (int ring = 0; ring < 2; ring++) {
+            double tilt = ring == 0 ? 0.36 : -0.30;
+            double phase = Math.toRadians((time / (ring == 0 ? 24.0 : -31.0)) % 360.0);
+            for (int step = 0; step < 360; step += 3) {
+                double angle = Math.toRadians(step);
+                int px = cx + (int) (Math.cos(angle + phase) * (r + 10));
+                int py = cy + (int) (Math.sin(angle + phase) * (r * tilt));
+                c.fill(px, py, px + 2, py + 2, ring == 0 ? 0x777DEBFF : 0x557DEBFF);
+            }
+            int nodeX = cx + (int) (Math.cos(phase) * (r + 10));
+            int nodeY = cy + (int) (Math.sin(phase) * (r * tilt));
+            c.fill(nodeX - 4, nodeY - 4, nodeX + 5, nodeY + 5, 0xAA7DEBFF);
+            c.fill(nodeX - 2, nodeY - 2, nodeX + 3, nodeY + 3, 0xFFFFFFFF);
+        }
+        c.fill(cx - 25, cy - 39, cx + 12, cy - 35, 0x99E9FCFF);
+        c.fill(cx - 34, cy - 31, cx - 25, cy - 25, 0x667DEBFF);
+        c.fill(cx - 5, cy - 5, cx + 6, cy + 6, 0xFFFFFFFF);
+        c.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xFFBDF5FF);
+    }
     private void renderVoice(DrawContext c, int x, int y, int accent) {
-        drawLine(c, "МИКРОФОН", VectorConfig.voiceEnabled ? "АКТИВЕН" : "ОТКЛЮЧЁН", x, y);
-        drawLine(c, "КЛАВИША ЗАПИСИ", keyName(VectorConfig.pushToTalkKey) + " / УДЕРЖИВАТЬ", x, y + 25);
-        drawLine(c, "КЛАВИША МЕНЮ", keyName(VectorConfig.menuKey), x, y + 50);
-        drawLine(c, "РАСПОЗНАВАНИЕ", "VOSK · ЛОКАЛЬНО", x, y + 75);
-        drawButton(c, x, y + 105, 300, 26, VectorConfig.voiceEnabled ? "ОТКЛЮЧИТЬ МИКРОФОН" : "ВКЛЮЧИТЬ МИКРОФОН", accent);
-        drawButton(c, x, y + 139, 145, 26, bindingAction != null && bindingAction.equals("ptt") ? "НАЖМИ КЛАВИШУ..." : "БИНД ЗАПИСИ", accent);
-        drawButton(c, x + 155, y + 139, 145, 26, bindingAction != null && bindingAction.equals("menu") ? "НАЖМИ КЛАВИШУ..." : "БИНД МЕНЮ", accent);
-        drawLine(c, "GOOGLE CLOUD · WAVENET", VectorConfig.ttsEnabled ? "ВКЛЮЧЕНА" : "ВЫКЛЮЧЕНА", x, y + 163);
-        drawButton(c, x, y + 181, 300, 24, VectorConfig.ttsEnabled ? "ОЗВУЧКА: ВКЛЮЧЕНА" : "ОЗВУЧКА: ВЫКЛЮЧЕНА", accent);
-        drawVoiceChoice(c, x, y + 211, "ru-RU-Wavenet-A", accent);
-        drawVoiceChoice(c, x + 155, y + 211, "ru-RU-Wavenet-B", accent);
-        drawVoiceChoice(c, x, y + 243, "ru-RU-Wavenet-C", accent);
-        drawVoiceChoice(c, x + 155, y + 243, "ru-RU-Wavenet-D", accent);
-        drawSlider(c, x, y + 275, 300, "ГРОМКОСТЬ ОЗВУЧКИ", VectorConfig.ttsVolume);
-        c.drawText(textRenderer, Text.literal("GOOGLE CLOUD API KEY"), x, y + 303, 0xFFE2EDF4, false);
-        String keyLabel = keyDraft.isEmpty()
-                ? (VectorConfig.googleTtsApiKey.isBlank() ? "Нажми и введи ключ" : "Ключ сохранён · введи новый для замены")
-                : "•".repeat(Math.min(keyDraft.length(), 28));
-        drawInput(c, x, y + 316, 190, 25, keyLabel, ttsKeyFocused);
-        drawButton(c, x + 198, y + 316, 102, 25, "СОХРАНИТЬ", accent);
-        String status = VoiceOutput.getLastError().isBlank() ? "GOOGLE TTS ГОТОВ" : VoiceOutput.getLastError();
-        c.drawText(textRenderer, Text.literal(status.length() > 43 ? status.substring(0, 43) : status), x, y + 343,
-                VoiceOutput.getLastError().isBlank() ? 0xFF8BF0BD : 0xFFFFB68B, false);
-    }
+        int rightX = x + 280;
+        c.drawText(textRenderer, Text.literal("ВХОДЯЩИЙ ГОЛОС"), x, y, 0xFF8BE0FF, false);
+        drawLine(c, "МИКРОФОН", VectorConfig.voiceEnabled ? "АКТИВЕН" : "ОТКЛЮЧЁН", x, y + 27);
+        drawLine(c, "РАСПОЗНАВАНИЕ", "VOSK / LOCAL", x, y + 51);
+        drawButton(c, x, y + 76, 260, 28,
+                VectorConfig.voiceEnabled ? "ОТКЛЮЧИТЬ МИКРОФОН" : "ВКЛЮЧИТЬ МИКРОФОН", accent);
+        drawButton(c, x, y + 112, 124, 28,
+                bindingAction != null && bindingAction.equals("ptt") ? "НАЖМИ КЛАВИШУ..." : "БИНД ЗАПИСИ", accent);
+        drawButton(c, x + 136, y + 112, 124, 28,
+                bindingAction != null && bindingAction.equals("menu") ? "НАЖМИ КЛАВИШУ..." : "БИНД МЕНЮ", accent);
+        drawLine(c, "КЛАВИША ЗАПИСИ", keyName(VectorConfig.pushToTalkKey) + " / HOLD", x, y + 154);
+        drawLine(c, "КЛАВИША МЕНЮ", keyName(VectorConfig.menuKey), x, y + 177);
 
-    private void drawVoiceChoice(DrawContext c, int x, int y, String voice, int accent) {
-        boolean selected = voice.equals(VectorConfig.ttsVoice);
-        String label = (selected ? "✓ " : "") + VoiceOutput.getVoiceLabel(voice);
-        if (label.length() > 17) label = label.substring(0, 17);
-        drawButton(c, x, y, 145, 26, label, selected ? 0xFF70E1B2 : accent);
+        c.fill(rightX - 14, y - 2, rightX - 13, y + 218, 0x66527A91);
+        c.drawText(textRenderer, Text.literal("ЛОКАЛЬНАЯ ОЗВУЧКА"), rightX, y, 0xFF8BE0FF, false);
+        drawLine(c, "ДВИЖОК", "PIPER TTS", rightX, y + 27);
+        drawLine(c, "ГОЛОС", "ИРИНА · РУССКИЙ", rightX, y + 51);
+        drawButton(c, rightX, y + 76, 270, 28, "УСТАНОВИТЬ / ПРОВЕРИТЬ PIPER", accent);
+        drawButton(c, rightX, y + 112, 270, 28,
+                VectorConfig.ttsEnabled ? "ТЕСТ ГОЛОСА · ВКЛЮЧЕНО" : "ОЗВУЧКА ВЫКЛЮЧЕНА", accent);
+        drawSlider(c, rightX, y + 153, 270, "ГРОМКОСТЬ ОЗВУЧКИ", VectorConfig.ttsVolume);
+        String status = VoiceOutput.getLastError();
+        if (status.length() > 39) status = status.substring(0, 39) + "…";
+        c.drawText(textRenderer, Text.literal(status), rightX, y + 190,
+                status.contains("ГОТОВ") ? 0xFF8BF0BD : 0xFFFFC58B, false);
     }
     private void renderAI(DrawContext c, int x, int y, int accent) {
         drawLine(c, "ПОДКЛЮЧЕНИЕ", aiStatus(), x, y);
