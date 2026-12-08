@@ -29,15 +29,9 @@ public final class GameActions {
             return true;
         }
 
-        // Fixed, explicit allow-list of server menu commands. Never pass arbitrary
-        // recognized speech through as a slash command.
-        String normalized = command.replaceAll("[!?.]+$", "").trim();
-        String serverCommand = switch (normalized) {
-            case "открой паспорт", "открой мне паспорт", "паспорт" -> "pass";
-            case "открой медкарту", "открой мед карту", "медкарта", "мед карта" -> "medcard";
-            case "открой вызовы", "открой вызов", "вызовы", "вызов" -> "calls";
-            default -> null;
-        };
+        // Normalize natural variations and small speech-recognition errors, but only
+        // resolve to this fixed allow-list; arbitrary slash commands remain blocked.
+        String serverCommand = resolveServerMenuCommand(normalized);
         if (serverCommand != null) {
             client.player.networkHandler.sendChatCommand(serverCommand);
             feedback(client, switch (serverCommand) {
@@ -62,6 +56,46 @@ public final class GameActions {
         }
 
         return false;
+    }
+
+    private static String resolveServerMenuCommand(String phrase) {
+        String value = phrase == null ? "" : phrase.toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[^\p{L}\p{N}]", "");
+        for (String prefix : new String[]{"откроймне", "открой", "открывай", "покажимне", "покажи", "сделай"}) {
+            if (value.startsWith(prefix)) { value = value.substring(prefix.length()); break; }
+        }
+        if (value.isBlank()) return null;
+        String[][] groups = {
+                {"pass", "паспорт", "пасс"},
+                {"medcard", "медкарта", "медкарту", "медицинскаякарта", "медицинскуюкарту", "медицинскойкарты"},
+                {"calls", "вызовы", "вызов"}
+        };
+        for (String[] group : groups) {
+            for (int i = 1; i < group.length; i++) {
+                String alias = group[i];
+                if (value.equals(alias) || editDistanceAtMost(value, alias, alias.length() >= 9 ? 2 : 1)) return group[0];
+            }
+        }
+        return null;
+    }
+
+    private static boolean editDistanceAtMost(String a, String b, int limit) {
+        if (Math.abs(a.length() - b.length()) > limit) return false;
+        int[] previous = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) previous[j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            int[] current = new int[b.length() + 1];
+            current[0] = i;
+            int rowMin = current[0];
+            for (int j = 1; j <= b.length(); j++) {
+                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                current[j] = Math.min(Math.min(current[j - 1] + 1, previous[j] + 1), previous[j - 1] + cost);
+                rowMin = Math.min(rowMin, current[j]);
+            }
+            if (rowMin > limit) return false;
+            previous = current;
+        }
+        return previous[b.length()] <= limit;
     }
 
     private static String extractChatMessage(String text) {
