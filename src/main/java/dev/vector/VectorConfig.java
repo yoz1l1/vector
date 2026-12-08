@@ -18,6 +18,8 @@ public final class VectorConfig {
     public static boolean notifications = true;
     public static String language = "ru";
     public static String assistantName = "V.E.C.T.O.R.";
+    /** master, mistress, or neutral */
+    public static String addressStyle = "neutral";
     public static boolean aiEnabled = false;
     public static String aiProvider = "groq";
     public static String aiApiKey = "";
@@ -39,6 +41,7 @@ public final class VectorConfig {
             notifications = getBoolean(json, "notifications", true);
             language = getString(json, "language", "ru");
             assistantName = getString(json, "assistantName", "V.E.C.T.O.R.");
+            addressStyle = getString(json, "addressStyle", "neutral");
             aiEnabled = getBoolean(json, "aiEnabled", false);
             aiProvider = getString(json, "aiProvider", "groq");
             aiApiKey = getString(json, "aiApiKey", "");
@@ -56,6 +59,7 @@ public final class VectorConfig {
         json.addProperty("notifications", notifications);
         json.addProperty("language", language);
         json.addProperty("assistantName", assistantName);
+        json.addProperty("addressStyle", addressStyle);
         json.addProperty("aiEnabled", aiEnabled);
         json.addProperty("aiProvider", aiProvider);
         json.addProperty("aiApiKey", aiApiKey);
