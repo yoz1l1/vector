@@ -141,8 +141,16 @@ public final class GameAgent {
                 if (slot > 8) throw new IllegalArgumentException("Для выбора руки нужен слот хотбара.");
                 client.player.getInventory().selectedSlot = slot;
             } else if ("swap_to_hand".equals(type)) {
-                int screenSlot = slot < 9 ? 36 + slot : slot;
-                client.interactionManager.clickSlot(0, screenSlot,
+                int screenSlot = -1;
+                for (int i = 0; i < client.player.currentScreenHandler.slots.size(); i++) {
+                    Slot candidate = client.player.currentScreenHandler.slots.get(i);
+                    if (candidate.inventory == client.player.getInventory() && candidate.getIndex() == slot) {
+                        screenSlot = i;
+                        break;
+                    }
+                }
+                if (screenSlot < 0) throw new IllegalArgumentException("Не удалось найти слот предмета в открытом интерфейсе.");
+                client.interactionManager.clickSlot(client.player.currentScreenHandler.syncId, screenSlot,
                         client.player.getInventory().selectedSlot, SlotActionType.SWAP, client.player);
             } else {
                 throw new IllegalArgumentException("Действие запрещено: " + type);
