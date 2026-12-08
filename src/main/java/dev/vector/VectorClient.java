@@ -41,6 +41,7 @@ public final class VectorClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         VectorConfig.load(FabricLoader.getInstance().getConfigDir());
+        VoiceOutput.refreshVoices();
 
         pushToTalkKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.vector.push_to_talk",
@@ -91,7 +92,7 @@ public final class VectorClient implements ClientModInitializer {
             }
         });
 
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> voiceInput.close());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> { voiceInput.close(); VoiceOutput.stop(); });
 
         HudRenderCallback.EVENT.register((drawContext, tickDelta) -> {
             VectorHud.render(drawContext);
