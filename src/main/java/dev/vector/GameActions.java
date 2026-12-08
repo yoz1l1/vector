@@ -29,12 +29,6 @@ public final class GameActions {
             return true;
         }
 
-        if (command.matches("^(прыгни|прыгай|сделай прыжок)$")) {
-            client.player.jump();
-            feedback(client, "Прыжок.");
-            return true;
-        }
-
         String message = extractChatMessage(spokenText.trim());
         if (message != null) {
             if (message.isBlank()) {
