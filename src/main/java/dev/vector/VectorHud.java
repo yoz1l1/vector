@@ -40,7 +40,12 @@ public final class VectorHud {
     public static void playVoiceStart() {
         if (!VectorConfig.voiceSounds || MinecraftClient.getInstance().player == null) return;
         MinecraftClient client = MinecraftClient.getInstance();
-        client.getSoundManager().play(new PositionedSoundInstance(Identifier.of("minecraft", "block.amethyst_block.chime"),
+        Identifier startEvent = switch (VectorConfig.voiceStartSound) {
+            case "ping" -> Identifier.of("minecraft", "entity.experience_orb.pickup");
+            case "soft" -> Identifier.of("minecraft", "block.note_block.hat");
+            default -> Identifier.of("minecraft", "block.amethyst_block.chime");
+        };
+        client.getSoundManager().play(new PositionedSoundInstance(startEvent,
                 SoundCategory.MASTER, VectorConfig.soundVolume, 1.35f, Random.create(), false, 0,
                 net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
     }
