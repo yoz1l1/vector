@@ -84,7 +84,7 @@ public final class AIService {
     private static String askGroq(String prompt, String key) throws Exception {
         JsonObject body = new JsonObject();
         body.addProperty("model", safe(VectorConfig.groqModel).isBlank() ? "openai/gpt-oss-120b" : VectorConfig.groqModel);
-        body.addProperty("temperature", 0.7);
+        body.addProperty("temperature", 0.4);
         JsonArray messages = new JsonArray();
         JsonObject system = new JsonObject();
         system.addProperty("role", "system");
