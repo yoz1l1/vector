@@ -368,13 +368,13 @@ public final class VectorScreen extends Screen {
         c.getMatrices().translate(x + w / 2.0, y + h / 2.0, 0);
         c.getMatrices().scale(scale, scale, 1f);
         c.getMatrices().translate(-(x + w / 2.0), -(y + h / 2.0), 0);
-        drawRounded(c, x, y, w, h, 11, hover ? 0xEE526F83 : 0xCC304454);
-        drawRounded(c, x + 1, y + 1, w - 2, h - 2, 10, hover ? 0xCC3C596D : 0xAA263B4C);
+        drawRounded(c, x, y, w, h, Math.min(15, h / 2), hover ? 0xEE526F83 : 0xCC304454);
+        drawRounded(c, x + 1, y + 1, w - 2, h - 2, Math.min(14, (h - 2) / 2), hover ? 0xCC3C596D : 0xAA263B4C);
         if (hover) drawRounded(c, x + 10, y + 2, w - 20, 1, 1, 0x887DEBFF);
         if (System.currentTimeMillis() - lastClickAt < 150 && inside(lastClickX, lastClickY, x, y, x + w, y + h)) {
-            c.fill(x, y, x + w, y + h, 0x55FFFFFF);
+            drawRounded(c, x, y, w, h, Math.min(15, h / 2), 0x55FFFFFF);
         }
-        c.drawText(textRenderer, Text.literal(label), x + 9, y + (h - 8) / 2, 0xFFFFFFFF, false);
+        c.drawText(textRenderer, Text.literal(label), x + Math.max(8, (w - textRenderer.getWidth(label)) / 2), y + (h - 8) / 2, 0xFFFFFFFF, false);
         c.getMatrices().pop();
     }
 
