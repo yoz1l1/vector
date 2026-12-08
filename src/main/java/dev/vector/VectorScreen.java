@@ -56,8 +56,11 @@ public final class VectorScreen extends Screen {
         int bgAlpha = Math.round(MathHelper.clamp(VectorConfig.backgroundOpacity, 15, 95) * 2.55f);
         int bg = (bgAlpha << 24) | (VectorConfig.backgroundColor & 0xFFFFFF);
         int accent = 0xFF000000 | (VectorConfig.accentColor & 0xFFFFFF);
-        int outline = 0xFF000000 | (VectorConfig.outlineColor & 0xFFFFFF);
+        int outlineAlpha = Math.min(255, bgAlpha + 42);
+        int outline = (outlineAlpha << 24) | (VectorConfig.outlineColor & 0xFFFFFF);
 
+        // The frame follows the opacity slider too; an opaque border used to
+        // make the whole menu look solid even when the panel fill was translucent.
         drawRounded(c, panelX, panelY, panelWidth, panelHeight, 18, outline);
         drawRounded(c, panelX + 2, panelY + 2, panelWidth - 4, panelHeight - 4, 16, bg);
         drawRounded(c, panelX + 20, panelY + 5, 58, 3, 2, accent);
