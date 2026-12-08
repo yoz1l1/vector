@@ -236,26 +236,91 @@ public final class VectorScreen extends Screen {
     }
 
     private void renderSettings(DrawContext c, int x, int y, int accent) {
-        drawLine(c, "HUD", VectorConfig.showHud ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН", x, y);
-        drawLine(c, "УВЕДОМЛЕНИЯ", VectorConfig.notifications ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 20);
-        drawLine(c, "ПОЛ ГОЛОСА", "female".equals(VectorConfig.voiceGender) ? "ЖЕНСКИЙ" : "МУЖСКОЙ", x, y + 40);
-        drawButton(c, x, y + 62, 145, 24, "HUD: ВКЛ / ВЫКЛ", accent);
-        drawButton(c, x + 155, y + 62, 145, 24, "УВЕДОМЛЕНИЯ", accent);
-        drawButton(c, x, y + 91, 145, 24, "ПОЛ: " + ("female".equals(VectorConfig.voiceGender) ? "ЖЕНСКИЙ" : "МУЖСКОЙ"), accent);
-        drawButton(c, x + 155, y + 91, 145, 24, "UI-ЗВУКИ: " + (VectorConfig.uiSounds ? "ВКЛ" : "ВЫКЛ"), accent);
+        drawLine(c, "ЦВЕТ ПАНЕЛИ", colorTarget.toUpperCase(java.util.Locale.ROOT), x, y);
+        drawButton(c, x, y + 22, 94, 26, "ФОН", accent);
+        drawButton(c, x + 101, y + 22, 94, 26, "АКЦЕНТ", accent);
+        drawButton(c, x + 202, y + 22, 98, 26, "КОНТУР", accent);
+        drawColorField(c, x, y + 59, 240, 144);
+        drawHueBar(c, x, y + 214, 240, 12);
+        int selected = currentPickerColor();
+        drawRounded(c, x + 253, y + 65, 47, 47, 12, 0xFF000000 | selected);
+        String hex = String.format(java.util.Locale.ROOT, "#%06X", selected & 0xFFFFFF);
+        c.drawText(textRenderer, Text.literal(hex), x + 251, y + 120, 0xFFFFFFFF, false);
+        drawSlider(c, x, y + 246, 300, "ПРОЗРАЧНОСТЬ ПАНЕЛИ",
+                (95 - VectorConfig.backgroundOpacity) / 80.0f);
+        c.drawText(textRenderer, Text.literal("ПЕРЕТАСКИВАЙ МАРКЕР ПО ПАЛИТРЕ И ПОЛОСЕ ОТТЕНКА"),
+                x, y + 282, 0xFFBFD0DC, false);
+        c.drawText(textRenderer, Text.literal("Изменения применяются сразу"), x, y + 300, 0xFF91A9B8, false);
+    }
 
-        int[] backgrounds = {0x101820,0x182535,0x202B32,0x2A2034,0x172C2B,0x26364A,0x35252A,0x293044,0x183A45,0x243B35,0x3A3025,0x202020};
-        int[] accents = {0x55D8FF,0xA78BFA,0x70E1B2,0xFFB86B,0xFF7EA8,0xFFFFFF,0x7AA2F7,0xF7768E,0x9ECE6A,0xE0AF68,0xBB9AF7,0x2AC3DE};
-        c.drawText(textRenderer, Text.literal("ЦВЕТ ФОНА"), x, y + 128, 0xFFD0DFE9, false);
-        drawPalette(c, x, y + 142, backgrounds, VectorConfig.backgroundColor);
-        c.drawText(textRenderer, Text.literal("ЦВЕТ АКЦЕНТА"), x, y + 163, 0xFFD0DFE9, false);
-        drawPalette(c, x, y + 177, accents, VectorConfig.accentColor);
-        c.drawText(textRenderer, Text.literal("ЦВЕТ ОКАНТОВКИ"), x, y + 198, 0xFFD0DFE9, false);
-        drawPalette(c, x, y + 212, accents, VectorConfig.outlineColor);
+    private void drawColorField(DrawContext c, int x, int y, int w, int h) {
+        int cols = 30, rows = 18;
+        int cellW = w / cols, cellH = h / rows;
+        for (int row = 0; row < rows; row++) {
+            float brightness = 1f - row / (float)(rows - 1);
+            for (int col = 0; col < cols; col++) {
+                float saturation = col / (float)(cols - 1);
+                int color = java.awt.Color.HSBtoRGB(pickerHue, saturation, brightness);
+                c.fill(x + col * cellW, y + row * cellH,
+                        x + (col + 1) * cellW, y + (row + 1) * cellH, 0xFF000000 | color);
+            }
+        }
+        int cx = x + Math.round(pickerSaturation * (w - 1));
+        int cy = y + Math.round((1f - pickerBrightness) * (h - 1));
+        drawPickerRing(c, cx, cy);
+    }
 
-        drawSlider(c, x, y + 239, 300, "ГРОМКОСТЬ ИНТЕРФЕЙСА", VectorConfig.soundVolume);
-        drawSlider(c, x, y + 275, 300, "ПРОЗРАЧНОСТЬ ФОНА",
-                (VectorConfig.backgroundOpacity - 35) / 65.0f);
+    private void drawHueBar(DrawContext c, int x, int y, int w, int h) {
+        int segments = 60;
+        for (int i = 0; i < segments; i++) {
+            int color = java.awt.Color.HSBtoRGB(i / (float)segments, 1f, 1f);
+            int left = x + i * w / segments;
+            int right = x + (i + 1) * w / segments;
+            c.fill(left, y, right, y + h, 0xFF000000 | color);
+        }
+        int marker = x + Math.round(pickerHue * (w - 1));
+        drawRounded(c, marker - 2, y - 3, 4, h + 6, 2, 0xFFFFFFFF);
+    }
+
+    private void drawPickerRing(DrawContext c, int cx, int cy) {
+        for (int yy = -5; yy <= 5; yy++) {
+            int span = (int)Math.sqrt(Math.max(0, 25 - yy * yy));
+            c.fill(cx - span - 1, cy + yy, cx - span + 1, cy + yy + 1, 0xFF101820);
+            c.fill(cx + span, cy + yy, cx + span + 2, cy + yy + 1, 0xFFFFFFFF);
+        }
+    }
+
+    private int currentPickerColor() {
+        return switch (colorTarget) {
+            case "accent" -> VectorConfig.accentColor;
+            case "outline" -> VectorConfig.outlineColor;
+            default -> VectorConfig.backgroundColor;
+        };
+    }
+
+    private void loadPickerColor() {
+        int color = currentPickerColor();
+        float[] hsb = java.awt.Color.RGBtoHSB((color >> 16) & 255,
+                (color >> 8) & 255, color & 255, null);
+        pickerHue = hsb[0];
+        pickerSaturation = hsb[1];
+        pickerBrightness = hsb[2];
+    }
+
+    private void updatePicker(double mouseX, double mouseY, boolean hueBar) {
+        int x = panelX + 186;
+        int y = panelY + 95;
+        if (hueBar) {
+            pickerHue = Math.max(0f, Math.min(1f, (float)(mouseX - x) / 240f));
+        } else {
+            pickerSaturation = Math.max(0f, Math.min(1f, (float)(mouseX - x) / 240f));
+            pickerBrightness = 1f - Math.max(0f, Math.min(1f, (float)(mouseY - (y + 59)) / 144f));
+        }
+        int rgb = java.awt.Color.HSBtoRGB(pickerHue, pickerSaturation, pickerBrightness) & 0xFFFFFF;
+        if ("accent".equals(colorTarget)) VectorConfig.accentColor = rgb;
+        else if ("outline".equals(colorTarget)) VectorConfig.outlineColor = rgb;
+        else VectorConfig.backgroundColor = rgb;
+        VectorConfig.save();
     }
 
     private void renderSounds(DrawContext c, int x, int y, int accent) {
