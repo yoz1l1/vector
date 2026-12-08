@@ -124,7 +124,7 @@ public final class VoiceInput implements AutoCloseable {
 
             long originalMarkers = text.chars().filter(c -> c == 'Р' || c == 'С').count();
             long repairedCyrillic = repaired.chars()
-                    .filter(c -> c >= '\\u0400' && c <= '\\u04FF')
+                    .filter(c -> c >= '\u0400' && c <= '\u04FF')
                     .count();
 
             return repairedCyrillic > originalMarkers ? repaired : text;
