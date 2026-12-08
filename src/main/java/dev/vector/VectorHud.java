@@ -4,7 +4,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
@@ -40,7 +40,7 @@ public final class VectorHud {
     public static void playVoiceStart() {
         if (!VectorConfig.voiceSounds || MinecraftClient.getInstance().player == null) return;
         MinecraftClient client = MinecraftClient.getInstance();
-        client.getSoundManager().play(new PositionedSoundInstance(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+        client.getSoundManager().play(new PositionedSoundInstance(Identifier.of("minecraft", "block.amethyst_block.chime"),
                 SoundCategory.MASTER, VectorConfig.soundVolume, 1.35f, Random.create(), false, 0,
                 net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
     }
@@ -48,10 +48,10 @@ public final class VectorHud {
     private static void playVoiceSound() {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null) return;
-        net.minecraft.sound.SoundEvent event = switch (VectorConfig.responseSound) {
-            case "ping" -> SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP;
-            case "soft" -> SoundEvents.BLOCK_NOTE_BLOCK_HAT;
-            default -> SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME;
+        Identifier event = switch (VectorConfig.responseSound) {
+            case "ping" -> Identifier.of("minecraft", "entity.experience_orb.pickup");
+            case "soft" -> Identifier.of("minecraft", "block.note_block.hat");
+            default -> Identifier.of("minecraft", "block.amethyst_block.chime");
         };
         client.getSoundManager().play(new PositionedSoundInstance(event, SoundCategory.MASTER,
                 VectorConfig.soundVolume, 1.0f, Random.create(), false, 0,
