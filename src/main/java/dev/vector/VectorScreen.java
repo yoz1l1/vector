@@ -223,7 +223,8 @@ public final class VectorScreen extends Screen {
         drawButton(c, x + 164, y + 265, 154, 24, "ЗВУК СТАРТА", accent);
         drawButton(c, x, y + 293, 154, 24, "ЗВУК ОТВЕТА", accent);
         drawButton(c, x + 164, y + 293, 154, 24, "ТЕСТ ОТВЕТА", accent);
-        drawButton(c, x, y + 321, 318, 24, "ПРОВЕРИТЬ ЗВУК КЛАВИШ", accent);
+        drawButton(c, x, y + 321, 154, 24, "ТЕСТ ЗВУКА СТАРТА", accent);
+        drawButton(c, x + 164, y + 321, 154, 24, "ТЕСТ ЗВУКА КЛИКА", accent);
     }
 
     private void drawModule(DrawContext c, String name, String state, boolean ready, int accent) {
@@ -308,6 +309,18 @@ public final class VectorScreen extends Screen {
                 net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
     }
 
+    private void playPreviewStartSound() {
+        if (client == null) return;
+        Identifier event = switch (VectorConfig.voiceStartSound) {
+            case "ping" -> Identifier.of("minecraft", "entity.experience_orb.pickup");
+            case "soft" -> Identifier.of("minecraft", "block.note_block.hat");
+            default -> Identifier.of("minecraft", "block.amethyst_block.chime");
+        };
+        client.getSoundManager().play(new PositionedSoundInstance(event, SoundCategory.MASTER,
+                VectorConfig.soundVolume, 1.35f, Random.create(), false, 0,
+                net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
+    }
+
     private void playPreviewSound() {
         if (client == null) return;
         Identifier event = switch (VectorConfig.responseSound) {
@@ -381,7 +394,8 @@ public final class VectorScreen extends Screen {
             else if (inside(mx,my,x+164,y+265,x+318,y+289)) VectorConfig.voiceStartSound = nextResponseSound(VectorConfig.voiceStartSound);
             else if (inside(mx,my,x,y+293,x+154,y+317)) VectorConfig.responseSound = nextResponseSound(VectorConfig.responseSound);
             else if (inside(mx,my,x+164,y+293,x+318,y+317)) { playPreviewSound(); return true; }
-            else if (inside(mx,my,x,y+321,x+318,y+345)) { playUiSound(); return true; }
+            else if (inside(mx,my,x,y+321,x+154,y+345)) { playPreviewStartSound(); return true; }
+            else if (inside(mx,my,x+164,y+321,x+318,y+345)) { playUiSound(); return true; }
             else return super.mouseClicked(mx,my,button);
             VectorConfig.save(); playUiSound(); return true;
         }
