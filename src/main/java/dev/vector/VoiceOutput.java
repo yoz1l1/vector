@@ -243,15 +243,71 @@ public final class VoiceOutput {
         return HexFormat.of().formatHex(digest.digest());
     }
 
+    /**
+     * Piper's bundled native eSpeak build can fail when its executable or data
+     * paths contain non-ASCII characters on Windows. Keep a reusable ASCII-only
+     * working copy of the runtime and voice files on the system drive.
+     */
+    private static Path prepareAsciiRuntime() throws Exception {
+        Path sourceExe = findExecutable();
+        if (!Files.isRegularFile(sourceExe)) {
+            throw new IllegalStateException("Не найден piper.exe. Переустанови компоненты Piper.");
+        }
+
+        String systemDrive = System.getenv("SystemDrive");
+        if (systemDrive == null || systemDrive.isBlank()) systemDrive = "C:";
+        Path destination = Path.of(systemDrive + "\\\\vector-piper-runtime").normalize();
+        Files.createDirectories(destination);
+
+        Path sourceDirectory = sourceExe.getParent();
+        try (var paths = Files.walk(sourceDirectory)) {
+            for (Path source : (Iterable<Path>) paths::iterator) {
+                Path target = destination.resolve(sourceDirectory.relativize(source).toString()).normalize();
+                if (!target.startsWith(destination)) {
+                    throw new IllegalStateException("Недопустимый путь в runtime Piper.");
+                }
+                if (Files.isDirectory(source)) {
+                    Files.createDirectories(target);
+                } else if (Files.isRegularFile(source)
+                        && (!Files.isRegularFile(target) || Files.size(source) != Files.size(target))) {
+                    Files.createDirectories(target.getParent());
+                    Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        }
+
+        Path voices = destination.resolve("voices");
+        Files.createDirectories(voices);
+        copyIfNeeded(modelPath(), voices.resolve(VOICE_MODEL));
+        copyIfNeeded(configPath(), voices.resolve(VOICE_CONFIG));
+
+        Path executable = destination.resolve(sourceExe.getFileName());
+        if (!Files.isRegularFile(executable)) {
+            throw new IllegalStateException("Не удалось подготовить Piper в ASCII-папке.");
+        }
+        return executable;
+    }
+
+    private static void copyIfNeeded(Path source, Path target) throws Exception {
+        if (!Files.isRegularFile(source)) {
+            throw new IllegalStateException("Не найден файл голоса Piper: " + source.getFileName());
+        }
+        if (!Files.isRegularFile(target) || Files.size(source) != Files.size(target)) {
+            Files.createDirectories(target.getParent());
+            Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
     private static byte[] synthesize(String text, long generation) throws Exception {
-        Path exe = findExecutable();
-        Path wav = Files.createTempFile("vector-piper-", ".wav");
-        Path log = Files.createTempFile("vector-piper-", ".log");
+        Path exe = prepareAsciiRuntime();
+        Path voices = exe.getParent().resolve("voices");
+        Path wav = Files.createTempFile(exe.getParent(), "vector-piper-", ".wav");
+        Path log = Files.createTempFile(exe.getParent(), "vector-piper-", ".log");
         Process process = null;
         try {
             ProcessBuilder builder = new ProcessBuilder(
-                    exe.toString(), "--model", modelPath().toString(),
-                    "--config", configPath().toString(), "--output_file", wav.toString());
+                    exe.toString(), "--model", voices.resolve(VOICE_MODEL).toString(),
+                    "--config", voices.resolve(VOICE_CONFIG).toString(), "--output_file", wav.toString());
             builder.directory(exe.getParent().toFile());
             builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
             builder.redirectError(log.toFile());
