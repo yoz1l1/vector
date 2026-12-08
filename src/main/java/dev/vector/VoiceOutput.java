@@ -6,8 +6,6 @@ import javax.sound.sampled.DataLine;
 import javax.sound.sampled.FloatControl;
 import javax.sound.sampled.SourceDataLine;
 import java.io.ByteArrayInputStream;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -32,7 +30,7 @@ public final class VoiceOutput {
     private static final String PIPER_ARCHIVE =
             "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip";
     private static final String VOICE_BASE =
-            "https://huggingface.co/rhasspy/piper-voices/resolve/2f8dbe0/ru/ru_RU/irina/medium/";
+            "https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/irina/medium/";
     private static final String VOICE_MODEL = "ru_RU-irina-medium.onnx";
     private static final String VOICE_CONFIG = VOICE_MODEL + ".json";
     private static final String MODEL_SHA256 =
@@ -63,6 +61,10 @@ public final class VoiceOutput {
     private static Path configPath() { return baseDir().resolve("voices").resolve(VOICE_CONFIG); }
 
     public static void refreshVoices() {
+        if (!"ru_RU-irina-medium".equals(VectorConfig.ttsVoice)) {
+            VectorConfig.ttsVoice = "ru_RU-irina-medium";
+            VectorConfig.save();
+        }
         if (Files.isRegularFile(findExecutable()) && Files.isRegularFile(modelPath())
                 && Files.isRegularFile(configPath())) {
             lastError = "PIPER ГОТОВ · ЛОКАЛЬНО";
