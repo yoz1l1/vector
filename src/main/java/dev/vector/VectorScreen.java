@@ -543,24 +543,25 @@ public final class VectorScreen extends Screen {
             }
         }
         if (tab == Tab.AI) {
-            keyFocused = inside(mx, my, x, y + 133, x + 330, y + 160);
-            modelFocused = inside(mx, my, x, y + 80, x + 330, y + 107);
+            if (inside(mx, my, x, y + 130, x + 330, y + 155)) { groqKeyFocused=true; geminiKeyFocused=keyFocused=modelFocused=false; return true; }
+            if (inside(mx, my, x, y + 177, x + 330, y + 202)) { geminiKeyFocused=true; groqKeyFocused=keyFocused=modelFocused=false; return true; }
+            if (inside(mx, my, x, y + 80, x + 330, y + 105)) { modelFocused=true; keyFocused=groqKeyFocused=geminiKeyFocused=false; return true; }
             if (inside(mx, my, x, y + 27, x + 330, y + 54)) {
                 VectorConfig.aiProvider = VectorConfig.aiProvider.equals("gemini") ? "groq" : "gemini";
                 modelDraft = VectorConfig.aiProvider.equals("gemini") ? VectorConfig.geminiModel : VectorConfig.groqModel;
-                keyDraft = ""; VectorConfig.save(); playUiSound(); return true;
+                playUiSound(); return true;
             }
-            if (inside(mx, my, x, y + 174, x + 158, y + 202)) {
+            if (inside(mx, my, x, y + 215, x + 158, y + 242)) {
                 String model = modelDraft.trim().isEmpty() ? (VectorConfig.aiProvider.equals("gemini") ? "gemini-2.5-flash" : "openai/gpt-oss-120b") : modelDraft.trim();
-                if (VectorConfig.aiProvider.equals("gemini")) { VectorConfig.geminiModel = model; if (!keyDraft.isBlank()) VectorConfig.geminiApiKey = keyDraft.trim(); }
-                else { VectorConfig.groqModel = model; if (!keyDraft.isBlank()) VectorConfig.groqApiKey = keyDraft.trim(); }
-                VectorConfig.aiModel = model;
-                if (!VectorConfig.groqApiKey.isBlank() || !VectorConfig.geminiApiKey.isBlank()) VectorConfig.aiEnabled = true;
-                VectorConfig.save(); keyDraft = ""; keyFocused = modelFocused = false; playUiSound(); return true;
+                if (VectorConfig.aiProvider.equals("gemini")) VectorConfig.geminiModel=model; else VectorConfig.groqModel=model;
+                if (!groqKeyDraft.isBlank()) VectorConfig.groqApiKey=groqKeyDraft.trim();
+                if (!geminiKeyDraft.isBlank()) VectorConfig.geminiApiKey=geminiKeyDraft.trim();
+                VectorConfig.aiModel=model;
+                if (!VectorConfig.groqApiKey.isBlank() || !VectorConfig.geminiApiKey.isBlank()) VectorConfig.aiEnabled=true;
+                VectorConfig.save(); groqKeyDraft=geminiKeyDraft=""; keyFocused=groqKeyFocused=geminiKeyFocused=modelFocused=false; playUiSound(); return true;
             }
-            if (inside(mx, my, x + 170, y + 174, x + 330, y + 202)) {
-                VectorConfig.aiEnabled = !VectorConfig.aiEnabled; VectorConfig.save(); playUiSound(); return true;
-            }
+            if (inside(mx, my, x + 170, y + 215, x + 330, y + 242)) { VectorConfig.aiEnabled=!VectorConfig.aiEnabled; VectorConfig.save(); playUiSound(); return true; }
+            if (inside(mx, my, x, y + 252, x + 330, y + 277)) { VectorConfig.aiAutoFallback=!VectorConfig.aiAutoFallback; VectorConfig.save(); playUiSound(); return true; }
             return true;
         }
         if (tab == Tab.SETTINGS) {
