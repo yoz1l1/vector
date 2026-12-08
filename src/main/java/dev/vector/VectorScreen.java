@@ -569,6 +569,7 @@ public final class VectorScreen extends Screen {
             case MODULES -> "АРХИТЕКТУРА МОДУЛЕЙ";
             case SETTINGS -> "ПЕРСОНАЛИЗАЦИЯ";
             case SOUNDS -> "ЗВУКОВОЙ МОДУЛЬ";
+            case PROMPT -> "СИСТЕМНЫЙ ПРОМПТ";
         };
     }
     private static float ease(float v) { return v * v * (3f - 2f * v); }
