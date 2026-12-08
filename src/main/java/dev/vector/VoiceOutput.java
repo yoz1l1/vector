@@ -147,7 +147,10 @@ public final class VoiceOutput {
             }
             if (generation == GENERATION.get()) lastError = "PIPER ГОТОВ · ЛОКАЛЬНО";
         } catch (Exception e) {
-            if (generation == GENERATION.get()) lastError = "Piper: " + safeMessage(e);
+            if (generation == GENERATION.get()) {
+                lastError = "Piper: " + safeMessage(e);
+                VectorHud.setStreamingResponse(text);
+            }
         } finally {
             if (generation == GENERATION.get() && onFinished != null) {
                 net.minecraft.client.MinecraftClient.getInstance().execute(onFinished);
