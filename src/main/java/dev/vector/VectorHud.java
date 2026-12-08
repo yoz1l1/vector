@@ -6,10 +6,6 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.random.Random;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.random.Random;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 
@@ -52,8 +48,13 @@ public final class VectorHud {
     private static void playVoiceSound() {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null) return;
-        client.getSoundManager().play(new PositionedSoundInstance(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
-                SoundCategory.MASTER, VectorConfig.soundVolume, 1.0f, Random.create(), false, 0,
+        net.minecraft.sound.SoundEvent event = switch (VectorConfig.responseSound) {
+            case "ping" -> SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP;
+            case "soft" -> SoundEvents.BLOCK_NOTE_BLOCK_HAT;
+            default -> SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME;
+        };
+        client.getSoundManager().play(new PositionedSoundInstance(event, SoundCategory.MASTER,
+                VectorConfig.soundVolume, 1.0f, Random.create(), false, 0,
                 net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
     }
 
@@ -84,18 +85,13 @@ public final class VectorHud {
                 ? new ArrayList<>() : client.textRenderer.wrapLines(Text.literal("Вы: " + request), innerWidth);
         List<net.minecraft.text.OrderedText> responseLines = response.isBlank()
                 ? new ArrayList<>() : client.textRenderer.wrapLines(Text.literal("V.E.C.T.O.R.: " + response), innerWidth);
-        List<net.minecraft.text.OrderedText> lines = new ArrayList<>(requestLines);
-        lines.addAll(responseLines);
-
         int lineHeight = 11;
         int maxPanelHeight = Math.max(42, Math.min(150, screenHeight - 28));
         int maxLines = Math.max(1, (maxPanelHeight - 30) / lineHeight);
-        if (lines.size() > maxLines) {
-            // Keep the newest lines visible; the assistant is instructed to keep answers concise.
-            lines = new ArrayList<>(lines.subList(lines.size() - maxLines, lines.size()));
-        }
-
-        int panelHeight = lines.size() * lineHeight + 28;
+        int totalLines = requestLines.size() + responseLines.size();
+        int visibleLines = Math.min(totalLines, maxLines);
+        int skipped = Math.max(0, totalLines - maxLines);
+        int panelHeight = visibleLines * lineHeight + 28;
         int x = (screenWidth - maxWidth) / 2;
         int y = Math.max(8, screenHeight - panelHeight - 54);
         float fade = MathHelper.clamp((visibleUntil - now) / 650.0f, 0.0f, 1.0f);
@@ -104,14 +100,10 @@ public final class VectorHud {
         int accent = (MathHelper.clamp((int) (255 * fade), 0, 255) << 24) | 0x0055D8FF;
         int primary = (MathHelper.clamp((int) (255 * fade), 0, 255) << 24) | 0x00FFFFFF;
         int secondary = (MathHelper.clamp((int) (210 * fade), 0, 255) << 24) | 0x00CAD7E2;
-
         context.fill(x, y, x + maxWidth, y + panelHeight, bg);
         context.fill(x, y, x + maxWidth, y + 2, accent);
-        context.drawText(client.textRenderer, Text.literal("V.E.C.T.O.R.  /  ИИ-ПОМОЩНИК"),
-                x + 10, y + 7, accent, false);
-
+        context.drawText(client.textRenderer, Text.literal("V.E.C.T.O.R.  /  ИИ-ПОМОЩНИК"), x + 10, y + 7, accent, false);
         int drawY = y + 20;
-        int skipped = Math.max(0, lines.size() - maxLines);
         int requestSkip = Math.min(skipped, requestLines.size());
         for (int i = requestSkip; i < requestLines.size() && drawY < y + panelHeight - 4; i++) {
             context.drawText(client.textRenderer, requestLines.get(i), x + 10, drawY, secondary, false);
