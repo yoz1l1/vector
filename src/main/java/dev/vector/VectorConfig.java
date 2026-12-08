@@ -29,6 +29,9 @@ public final class VectorConfig {
     public static boolean uiSounds = true;
     public static boolean voiceSounds = true;
     public static float soundVolume = 0.65f;
+    public static boolean ttsEnabled = true;
+    public static String ttsVoice = "";
+    public static float ttsVolume = 0.85f;
     /** click, soft, digital */
     public static String clickSound = "digital";
     /** ping, chime, soft */
@@ -70,6 +73,9 @@ public final class VectorConfig {
             uiSounds = getBoolean(json, "uiSounds", true);
             voiceSounds = getBoolean(json, "voiceSounds", true);
             soundVolume = Math.max(0.0f, Math.min(1.0f, getFloat(json, "soundVolume", 0.65f)));
+            ttsEnabled = getBoolean(json, "ttsEnabled", true);
+            ttsVoice = getString(json, "ttsVoice", "");
+            ttsVolume = Math.max(0.0f, Math.min(1.0f, getFloat(json, "ttsVolume", 0.85f)));
             clickSound = getString(json, "clickSound", "digital");
             responseSound = getString(json, "responseSound", "chime");
             voiceStartSound = getString(json, "voiceStartSound", "chime");
@@ -107,6 +113,9 @@ public final class VectorConfig {
         json.addProperty("uiSounds", uiSounds);
         json.addProperty("voiceSounds", voiceSounds);
         json.addProperty("soundVolume", soundVolume);
+        json.addProperty("ttsEnabled", ttsEnabled);
+        json.addProperty("ttsVoice", ttsVoice);
+        json.addProperty("ttsVolume", ttsVolume);
         json.addProperty("clickSound", clickSound);
         json.addProperty("responseSound", responseSound);
         json.addProperty("voiceStartSound", voiceStartSound);
