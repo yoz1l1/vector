@@ -5,6 +5,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.block.ShulkerBoxBlock;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.Hand;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.screen.slot.SlotActionType;
@@ -16,6 +23,27 @@ import net.minecraft.util.Identifier;
 
 public final class GameAgent {
     private static boolean waiting;
+    private static PendingShulkerTransfer pendingShulker;
+
+    private static final class PendingShulkerTransfer {
+        final BlockPos pos;
+        final BlockHitResult placeHit;
+        final String itemName;
+        final int targetSlot;
+        final boolean toHand;
+        int ticks;
+        boolean opened;
+        boolean breaking;
+
+        PendingShulkerTransfer(BlockPos pos, BlockHitResult placeHit, String itemName,
+                               int targetSlot, boolean toHand) {
+            this.pos = pos;
+            this.placeHit = placeHit;
+            this.itemName = itemName;
+            this.targetSlot = targetSlot;
+            this.toHand = toHand;
+        }
+    }
 
     private GameAgent() {}
 
@@ -140,7 +168,14 @@ public final class GameAgent {
             JsonObject action = element.getAsJsonObject();
             String type = action.get("action").getAsString();
             int slot = action.has("slot") ? action.get("slot").getAsInt() : -1;
-            if ("select_slot".equals(type)) {
+            if ("open_shulker".equals(type)) {
+                int shulkerSlot = action.get("shulker_slot").getAsInt();
+                String itemName = action.get("item_name").getAsString();
+                boolean toHand = action.has("to_hand") && action.get("to_hand").getAsBoolean();
+                int targetSlot = action.has("target_slot") ? action.get("target_slot").getAsInt() : -1;
+                beginShulkerTransfer(client, shulkerSlot, itemName, targetSlot, toHand);
+                return;
+            } else if ("select_slot".equals(type)) {
                 if (slot < 0 || slot > 8) throw new IllegalArgumentException("Индекс хотбара вне диапазона 0..8.");
                 if (slot > 8) throw new IllegalArgumentException("Для выбора руки нужен слот хотбара.");
                 client.player.getInventory().selectedSlot = slot;
@@ -229,11 +264,194 @@ public final class GameAgent {
         return dropped;
     }
 
+
+    private static void beginShulkerTransfer(MinecraftClient client, int inventorySlot,
+                                             String itemName, int targetSlot, boolean toHand) {
+        if (pendingShulker != null) throw new IllegalArgumentException("VECTOR уже выполняет операцию с шалкером.");
+        if (client.player.currentScreenHandler != client.player.playerScreenHandler)
+            throw new IllegalArgumentException("Сначала закрой открытый интерфейс.");
+        if (inventorySlot < 0 || inventorySlot > 35)
+            throw new IllegalArgumentException("Слот шалкера должен быть в диапазоне 0..35.");
+        if (itemName == null || itemName.isBlank())
+            throw new IllegalArgumentException("Не указано название предмета для извлечения.");
+
+        ItemStack shulker = client.player.getInventory().getStack(inventorySlot);
+        if (shulker.isEmpty() || !(shulker.getItem() instanceof net.minecraft.item.BlockItem blockItem)
+                || !(blockItem.getBlock() instanceof ShulkerBoxBlock))
+            throw new IllegalArgumentException("В указанном слоте нет шалкера.");
+
+        BlockPos placePos = findSafeShulkerPosition(client);
+        if (placePos == null)
+            throw new IllegalArgumentException("Рядом нет свободного и безопасного места для установки шалкера.");
+
+        int screenSlot = findPlayerScreenSlot(client, inventorySlot);
+        if (screenSlot < 0) throw new IllegalArgumentException("Не удалось найти слот шалкера в интерфейсе игрока.");
+        int hotbar = client.player.getInventory().selectedSlot;
+        client.interactionManager.clickSlot(client.player.playerScreenHandler.syncId,
+                screenSlot, hotbar, SlotActionType.SWAP, client.player);
+
+        BlockPos support = placePos.down();
+        BlockHitResult placeHit = new BlockHitResult(
+                new Vec3d(support.getX() + 0.5, support.getY() + 1.0, support.getZ() + 0.5),
+                Direction.UP, support, false);
+        net.minecraft.util.ActionResult result =
+                client.interactionManager.interactBlock(client.player, Hand.MAIN_HAND, placeHit);
+        if (!result.isAccepted()) {
+            // Restore the original hotbar arrangement if placement was rejected.
+            client.interactionManager.clickSlot(client.player.playerScreenHandler.syncId,
+                    screenSlot, hotbar, SlotActionType.SWAP, client.player);
+            throw new IllegalArgumentException("Игра или сервер отклонили установку шалкера.");
+        }
+
+        pendingShulker = new PendingShulkerTransfer(placePos, placeHit, itemName.trim(),
+                targetSlot, toHand);
+        VectorHud.setResponse("Ставлю шалкер и открываю его...");
+    }
+
+    private static BlockPos findSafeShulkerPosition(MinecraftClient client) {
+        BlockPos feet = client.player.getBlockPos();
+        for (Direction direction : new Direction[]{Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST}) {
+            BlockPos candidate = feet.offset(direction);
+            BlockPos support = candidate.down();
+            if (!client.world.isAir(candidate)) continue;
+            if (client.world.getBlockState(support).getCollisionShape(client.world, support).isEmpty()) continue;
+            if (client.player.getBoundingBox().intersects(new Box(candidate))) continue;
+            Vec3d center = Vec3d.ofCenter(candidate);
+            if (client.player.getPos().squaredDistanceTo(center) > 20.25) continue;
+            return candidate;
+        }
+        return null;
+    }
+
+    private static int findPlayerScreenSlot(MinecraftClient client, int inventorySlot) {
+        for (int i = 0; i < client.player.currentScreenHandler.slots.size(); i++) {
+            Slot candidate = client.player.currentScreenHandler.slots.get(i);
+            if (candidate.inventory == client.player.getInventory() && candidate.getIndex() == inventorySlot)
+                return i;
+        }
+        return -1;
+    }
+
+    private static void finishShulkerTransfer(MinecraftClient client) {
+        PendingShulkerTransfer task = pendingShulker;
+        if (task == null) return;
+
+        if (!task.opened) {
+            if (!(client.world.getBlockState(task.pos).getBlock() instanceof ShulkerBoxBlock)) {
+                if (++task.ticks > 40) {
+                    pendingShulker = null;
+                    VectorHud.setResponse("Не удалось подтвердить установку шалкера. Проверь инвентарь.");
+                }
+                return;
+            }
+            BlockHitResult openHit = new BlockHitResult(
+                    new Vec3d(task.pos.getX() + 0.5, task.pos.getY() + 1.0, task.pos.getZ() + 0.5),
+                    Direction.UP, task.pos, false);
+            client.interactionManager.interactBlock(client.player, Hand.MAIN_HAND, openHit);
+            task.opened = true;
+            task.ticks = 0;
+            return;
+        }
+
+        if (client.player.currentScreenHandler == client.player.playerScreenHandler) {
+            if (++task.ticks > 40) {
+                pendingShulker = null;
+                VectorHud.setResponse("Шалкер установлен, но сервер не открыл его. Он остался рядом с игроком.");
+            }
+            return;
+        }
+
+        int sourceScreenSlot = -1;
+        ItemStack found = ItemStack.EMPTY;
+        String wanted = task.itemName.toLowerCase(java.util.Locale.ROOT);
+        for (int i = 0; i < client.player.currentScreenHandler.slots.size(); i++) {
+            Slot slot = client.player.currentScreenHandler.slots.get(i);
+            if (slot.inventory == client.player.getInventory()) continue;
+            ItemStack stack = slot.getStack();
+            if (stack.isEmpty()) continue;
+            String display = stack.getName().getString().toLowerCase(java.util.Locale.ROOT);
+            String id = Registries.ITEM.getId(stack.getItem()).toString().toLowerCase(java.util.Locale.ROOT);
+            if (wanted.equals(display) || wanted.equals(id)) {
+                sourceScreenSlot = i;
+                found = stack;
+                break;
+            }
+        }
+        if (sourceScreenSlot < 0) {
+            client.player.closeHandledScreen();
+            pendingShulker = null;
+            VectorHud.setResponse("В открытом шалкере предмет с таким точным названием не найден.");
+            return;
+        }
+
+        if (task.toHand) {
+            click(client, sourceScreenSlot, client.player.getInventory().selectedSlot, SlotActionType.SWAP);
+        } else {
+            int destinationInventorySlot = task.targetSlot;
+            if (destinationInventorySlot < 0) {
+                destinationInventorySlot = -1;
+                for (int i = 0; i < 36; i++) {
+                    if (client.player.getInventory().getStack(i).isEmpty()) {
+                        destinationInventorySlot = i;
+                        break;
+                    }
+                }
+            }
+            if (destinationInventorySlot < 0 || destinationInventorySlot > 35) {
+                client.player.closeHandledScreen();
+                pendingShulker = null;
+                VectorHud.setResponse("Не найден свободный слот инвентаря для предмета.");
+                return;
+            }
+            int destinationScreenSlot = findPlayerScreenSlot(client, destinationInventorySlot);
+            if (destinationScreenSlot < 0 || !client.player.currentScreenHandler.slots.get(destinationScreenSlot).getStack().isEmpty()) {
+                client.player.closeHandledScreen();
+                pendingShulker = null;
+                VectorHud.setResponse("Целевой слот занят или недоступен. Предметы не перемещены.");
+                return;
+            }
+            click(client, sourceScreenSlot, 0, SlotActionType.PICKUP);
+            click(client, destinationScreenSlot, 0, SlotActionType.PICKUP);
+        }
+
+        client.player.closeHandledScreen();
+        task.breaking = true;
+        task.ticks = 0;
+        client.interactionManager.attackBlock(task.pos, Direction.UP);
+        VectorHud.setResponse("Предмет перемещён. Возвращаю шалкер в инвентарь...");
+    }
+
+    public static void tick(MinecraftClient client) {
+        if (pendingShulker == null || client.player == null || client.world == null
+                || client.interactionManager == null) return;
+        PendingShulkerTransfer task = pendingShulker;
+        if (!task.breaking) {
+            finishShulkerTransfer(client);
+            return;
+        }
+        if (client.world.isAir(task.pos)) {
+            pendingShulker = null;
+            VectorHud.setResponse("Готово. Предмет перенесён, шалкер убран.");
+            return;
+        }
+        if (client.player.getPos().squaredDistanceTo(Vec3d.ofCenter(task.pos)) > 25.0) {
+            pendingShulker = null;
+            VectorHud.setResponse("Предмет перенесён, но игрок отошёл. Шалкер оставлен на месте.");
+            return;
+        }
+        client.interactionManager.updateBlockBreakingProgress(task.pos, Direction.UP);
+        if (++task.ticks > 240) {
+            pendingShulker = null;
+            VectorHud.setResponse("Предмет перенесён, но сервер не позволил забрать шалкер. Он остался на месте.");
+        }
+    }
+
     public static void tick(MinecraftClient client) {
         // Intentionally no player movement, camera, attack, or world-interaction controls.
     }
 
     public static void cancel(MinecraftClient client) {
         waiting = false;
+        // An in-progress container operation is not interrupted mid-click.
     }
 }
