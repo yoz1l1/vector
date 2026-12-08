@@ -103,6 +103,9 @@ public final class VoiceOutput {
 
     private static void speakWithVoice(String text) {
         if (text == null || text.isBlank()) return;
+        // A new reply replaces the previous one instead of leaving multiple
+        // Piper processes competing for the audio device.
+        stop();
         long generation = GENERATION.incrementAndGet();
         Thread worker = new Thread(() -> synthesizeAndPlay(text, generation), "VECTOR-Piper-TTS");
         worker.setDaemon(true);
@@ -271,7 +274,7 @@ public final class VoiceOutput {
             }
             return Files.readAllBytes(wav);
         } finally {
-            activeProcess = null;
+            if (activeProcess == process) activeProcess = null;
             if (process != null && process.isAlive()) process.destroyForcibly();
             Files.deleteIfExists(wav);
             Files.deleteIfExists(log);
@@ -316,9 +319,18 @@ public final class VoiceOutput {
                 }
                 line.write(buffer, 0, read);
             }
+            boolean drain;
+            synchronized (PLAYBACK_LOCK) {
+                drain = generation == GENERATION.get() && activeLine == line;
+            }
+            if (drain) {
+                try { line.drain(); }
+                catch (IllegalStateException stoppedConcurrently) {
+                    if (generation == GENERATION.get()) throw stoppedConcurrently;
+                }
+            }
             synchronized (PLAYBACK_LOCK) {
                 if (activeLine == line) {
-                    line.drain();
                     line.stop();
                     line.close();
                     activeLine = null;
@@ -343,6 +355,7 @@ public final class VoiceOutput {
     public static void stop() {
         GENERATION.incrementAndGet();
         Process process = activeProcess;
+        activeProcess = null;
         if (process != null) process.destroyForcibly();
         synchronized (PLAYBACK_LOCK) { stopLineLocked(); }
     }
