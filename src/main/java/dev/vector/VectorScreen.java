@@ -483,9 +483,6 @@ public final class VectorScreen extends Screen {
             }
         }
         int x = panelX + 186, y = panelY + 66 + 29;
-        if (tab == Tab.VOICE && inside(mx, my, x, y + 133, x + 300, y + 161)) {
-            VectorConfig.voiceEnabled = !VectorConfig.voiceEnabled; VectorConfig.save(); playUiSound(); return true;
-        }
         if (tab == Tab.VOICE) {
             if (inside(mx,my,x,y+105,x+300,y+131)) { VectorConfig.voiceEnabled=!VectorConfig.voiceEnabled; VectorConfig.save(); playUiSound(); return true; }
             if (inside(mx,my,x,y+139,x+145,y+165)) { bindingAction="ptt"; return true; }
