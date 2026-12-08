@@ -95,7 +95,9 @@ public final class AIService {
         user.addProperty("content", prompt);
         messages.add(user);
         body.add("messages", messages);
-        JsonObject responseFormat = new JsonObject();\n        responseFormat.addProperty("type", "json_object");\n        body.add("response_format", responseFormat);
+        JsonObject responseFormat = new JsonObject();
+        responseFormat.addProperty("type", "json_object");
+        body.add("response_format", responseFormat);
         JsonObject response = postJson("https://api.groq.com/openai/v1/chat/completions", body, "Bearer " + key);
         return response.getAsJsonArray("choices").get(0).getAsJsonObject()
                 .getAsJsonObject("message").get("content").getAsString();
@@ -122,7 +124,10 @@ public final class AIService {
         content.add("parts", parts);
         contents.add(content);
         body.add("contents", contents);
-        JsonObject generationConfig = new JsonObject();\n        generationConfig.addProperty("responseMimeType", "application/json");\n        generationConfig.addProperty("temperature", 0.4);\n        body.add("generationConfig", generationConfig);
+        JsonObject generationConfig = new JsonObject();
+        generationConfig.addProperty("responseMimeType", "application/json");
+        generationConfig.addProperty("temperature", 0.4);
+        body.add("generationConfig", generationConfig);
         JsonObject response = postJson("https://generativelanguage.googleapis.com/v1beta/models/"
                 + model + ":generateContent?key=" + encodedKey, body, null);
         return response.getAsJsonArray("candidates").get(0).getAsJsonObject()
