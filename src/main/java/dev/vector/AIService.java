@@ -37,12 +37,14 @@ public final class AIService {
             try {
                 if (!VectorConfig.aiEnabled) throw new IllegalStateException("ИИ отключён. Включи его в меню VECTOR.");
                 String primary = "gemini".equalsIgnoreCase(VectorConfig.aiProvider) ? "gemini" : "groq";
+                String secondary = "groq".equals(primary) ? "gemini" : "groq";
+                if (apiKey(primary).isBlank() && !apiKey(secondary).isBlank()) primary = secondary;
                 String answer;
                 String used = primary;
                 try {
                     answer = request(primary, userText);
                 } catch (ApiException first) {
-                    String secondary = "groq".equals(primary) ? "gemini" : "groq";
+                    secondary = "groq".equals(primary) ? "gemini" : "groq";
                     String secondaryKey = apiKey(secondary);
                     if (VectorConfig.aiAutoFallback && first.isQuotaFailure() && !secondaryKey.isBlank()) {
                         answer = request(secondary, userText);
