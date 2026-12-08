@@ -32,7 +32,7 @@ public final class VectorScreen extends Screen {
 
     public VectorScreen() {
         super(Text.literal("V.E.C.T.O.R."));
-        modelDraft = VectorConfig.aiModel == null ? "" : VectorConfig.aiModel;
+        modelDraft = "gemini".equalsIgnoreCase(VectorConfig.aiProvider) ? VectorConfig.geminiModel : VectorConfig.groqModel;
         loadPickerColor();
     }
 
@@ -549,7 +549,7 @@ public final class VectorScreen extends Screen {
             if (inside(mx, my, x, y + 27, x + 330, y + 54)) {
                 VectorConfig.aiProvider = VectorConfig.aiProvider.equals("gemini") ? "groq" : "gemini";
                 modelDraft = VectorConfig.aiProvider.equals("gemini") ? VectorConfig.geminiModel : VectorConfig.groqModel;
-                playUiSound(); return true;
+                VectorConfig.save(); playUiSound(); return true;
             }
             if (inside(mx, my, x, y + 215, x + 158, y + 242)) {
                 String model = modelDraft.trim().isEmpty() ? (VectorConfig.aiProvider.equals("gemini") ? "gemini-2.5-flash" : "openai/gpt-oss-120b") : modelDraft.trim();
