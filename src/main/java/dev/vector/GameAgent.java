@@ -34,6 +34,7 @@ public final class GameAgent {
         int ticks;
         boolean opened;
         boolean breaking;
+        String completionMessage = "Готово. Предмет перемещён, шалкер убран.";
 
         PendingShulkerTransfer(BlockPos pos, BlockHitResult placeHit, String itemName,
                                int targetSlot, boolean toHand) {
@@ -355,8 +356,7 @@ public final class GameAgent {
 
         if (client.player.currentScreenHandler == client.player.playerScreenHandler) {
             if (++task.ticks > 40) {
-                pendingShulker = null;
-                VectorHud.setResponse("Шалкер установлен, но сервер не открыл его. Он остался рядом с игроком.");
+                startReturningShulker(client, task, "Сервер не открыл шалкер; возвращаю его в инвентарь.");
             }
             return;
         }
@@ -378,14 +378,32 @@ public final class GameAgent {
             }
         }
         if (sourceScreenSlot < 0) {
-            client.player.closeHandledScreen();
-            pendingShulker = null;
-            VectorHud.setResponse("В открытом шалкере предмет с таким точным названием не найден.");
+            startReturningShulker(client, task, "Предмет с таким точным названием не найден; шалкер возвращён.");
             return;
         }
 
         if (task.toHand) {
-            click(client, sourceScreenSlot, client.player.getInventory().selectedSlot, SlotActionType.SWAP);
+            int activeSlot = client.player.getInventory().selectedSlot;
+            boolean handOccupied = !client.player.getInventory().getStack(activeSlot).isEmpty();
+            int spareInventorySlot = -1;
+            if (handOccupied) {
+                for (int i = 0; i < 36; i++) {
+                    if (i != activeSlot && client.player.getInventory().getStack(i).isEmpty()) {
+                        spareInventorySlot = i;
+                        break;
+                    }
+                }
+                if (spareInventorySlot < 0) {
+                    startReturningShulker(client, task, "Нет свободного слота, чтобы сохранить предмет из активной руки; шалкер возвращён без изменений.");
+                    return;
+                }
+            }
+            click(client, sourceScreenSlot, activeSlot, SlotActionType.SWAP);
+            if (handOccupied) {
+                int spareScreenSlot = findPlayerScreenSlot(client, spareInventorySlot);
+                click(client, sourceScreenSlot, 0, SlotActionType.PICKUP);
+                click(client, spareScreenSlot, 0, SlotActionType.PICKUP);
+            }
         } else {
             int destinationInventorySlot = task.targetSlot;
             if (destinationInventorySlot < 0) {
@@ -398,27 +416,30 @@ public final class GameAgent {
                 }
             }
             if (destinationInventorySlot < 0 || destinationInventorySlot > 35) {
-                client.player.closeHandledScreen();
-                pendingShulker = null;
-                VectorHud.setResponse("Не найден свободный слот инвентаря для предмета.");
+                startReturningShulker(client, task, "Не найден свободный слот; шалкер возвращён без изменений.");
                 return;
             }
             int destinationScreenSlot = findPlayerScreenSlot(client, destinationInventorySlot);
             if (destinationScreenSlot < 0 || !client.player.currentScreenHandler.slots.get(destinationScreenSlot).getStack().isEmpty()) {
-                client.player.closeHandledScreen();
-                pendingShulker = null;
-                VectorHud.setResponse("Целевой слот занят или недоступен. Предметы не перемещены.");
+                startReturningShulker(client, task, "Целевой слот занят или недоступен; шалкер возвращён без изменений.");
                 return;
             }
             click(client, sourceScreenSlot, 0, SlotActionType.PICKUP);
             click(client, destinationScreenSlot, 0, SlotActionType.PICKUP);
         }
 
+        startReturningShulker(client, task, "Предмет перемещён. Возвращаю шалкер в инвентарь...");
+    }
+
+    private static void startReturningShulker(MinecraftClient client, PendingShulkerTransfer task, String message) {
         client.player.closeHandledScreen();
         task.breaking = true;
         task.ticks = 0;
+        task.completionMessage = message.startsWith("Предмет перемещён")
+                ? "Готово. Предмет перемещён, шалкер убран."
+                : message;
         client.interactionManager.attackBlock(task.pos, Direction.UP);
-        VectorHud.setResponse("Предмет перемещён. Возвращаю шалкер в инвентарь...");
+        VectorHud.setResponse(message);
     }
 
     public static void tick(MinecraftClient client) {
@@ -431,7 +452,7 @@ public final class GameAgent {
         }
         if (client.world.isAir(task.pos)) {
             pendingShulker = null;
-            VectorHud.setResponse("Готово. Предмет перенесён, шалкер убран.");
+            VectorHud.setResponse(task.completionMessage);
             return;
         }
         if (client.player.getPos().squaredDistanceTo(Vec3d.ofCenter(task.pos)) > 25.0) {
