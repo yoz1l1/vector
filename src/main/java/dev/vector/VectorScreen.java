@@ -220,8 +220,10 @@ public final class VectorScreen extends Screen {
         drawPalette(c, x + 88, y + 244, new int[]{0x55D8FF,0xA78BFA,0x70E1B2,0xFFB86B,0xFF7EA8}, VectorConfig.outlineColor);
         drawButton(c, x + 164, y + 237, 154, 24, "ПРОЗРАЧНОСТЬ", accent);
         drawButton(c, x, y + 265, 154, 24, "ЗВУК КЛИКА", accent);
-        drawButton(c, x + 164, y + 265, 154, 24, "ЗВУК ОТВЕТА", accent);
-        drawButton(c, x, y + 293, 318, 24, "ПРОВЕРИТЬ ЗВУК", accent);
+        drawButton(c, x + 164, y + 265, 154, 24, "ЗВУК СТАРТА", accent);
+        drawButton(c, x, y + 293, 154, 24, "ЗВУК ОТВЕТА", accent);
+        drawButton(c, x + 164, y + 293, 154, 24, "ТЕСТ ОТВЕТА", accent);
+        drawButton(c, x, y + 321, 318, 24, "ПРОВЕРИТЬ ЗВУК КЛАВИШ", accent);
     }
 
     private void drawModule(DrawContext c, String name, String state, boolean ready, int accent) {
@@ -376,8 +378,10 @@ public final class VectorScreen extends Screen {
             else if (inside(mx,my,x,y+237,x+154,y+261)) VectorConfig.outlineColor = nextAccent(VectorConfig.outlineColor);
             else if (inside(mx,my,x+164,y+237,x+318,y+261)) VectorConfig.backgroundOpacity = VectorConfig.backgroundOpacity >= 100 ? 45 : Math.min(100, VectorConfig.backgroundOpacity + 15);
             else if (inside(mx,my,x,y+265,x+154,y+289)) VectorConfig.clickSound = nextSound(VectorConfig.clickSound);
-            else if (inside(mx,my,x+164,y+265,x+318,y+289)) VectorConfig.responseSound = nextResponseSound(VectorConfig.responseSound);
-            else if (inside(mx,my,x,y+293,x+318,y+317)) { playPreviewSound(); return true; }
+            else if (inside(mx,my,x+164,y+265,x+318,y+289)) VectorConfig.voiceStartSound = nextResponseSound(VectorConfig.voiceStartSound);
+            else if (inside(mx,my,x,y+293,x+154,y+317)) VectorConfig.responseSound = nextResponseSound(VectorConfig.responseSound);
+            else if (inside(mx,my,x+164,y+293,x+318,y+317)) { playPreviewSound(); return true; }
+            else if (inside(mx,my,x,y+321,x+318,y+345)) { playUiSound(); return true; }
             else return super.mouseClicked(mx,my,button);
             VectorConfig.save(); playUiSound(); return true;
         }
