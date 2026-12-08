@@ -435,7 +435,8 @@ public final class VectorScreen extends Screen {
                 if (voices.isEmpty()) VoiceOutput.refreshVoices();
                 else {
                     int current = voices.indexOf(VectorConfig.ttsVoice);
-                    VectorConfig.ttsVoice = voices.get((current + 1) % voices.size());
+                    VectorConfig.ttsVoice = current < 0 ? voices.get(0)
+                            : current >= voices.size() - 1 ? "" : voices.get(current + 1);
                     VectorConfig.save();
                 }
                 playUiSound(); return true;
