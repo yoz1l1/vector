@@ -5,3 +5,5 @@ run/
 *.iml
 .vscode/
 .DS_Store
+config/vector/vosk-model-ru/
+config/vector/config.json
