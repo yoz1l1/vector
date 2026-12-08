@@ -33,6 +33,7 @@ public final class GameAgent {
     private GameAgent() {}
 
     public static void start(MinecraftClient client, String request) {
+        if (GameActions.tryHandle(client, request)) { waiting = false; return; }
         waiting = true;
         VectorHud.setRequest(request);
         VectorHud.setResponse("Анализирую запрос и инвентарь...");
@@ -188,6 +189,8 @@ public final class GameAgent {
                 if (!message.isBlank()) break;
             }
         }
+        message = applyHonorific(message);
+
         if (message.length() > 600) {
             int cut = message.lastIndexOf(' ', 597);
             if (cut < 300) cut = 597;
@@ -293,6 +296,14 @@ public final class GameAgent {
             VectorHud.setResponse("Не выполнено: " + (actionError.getMessage() == null
                     ? actionError.getClass().getSimpleName() : actionError.getMessage()));
         }
+    }
+
+    private static String applyHonorific(String message) {
+        if (message == null || message.isBlank()) return message;
+        String title = "female".equalsIgnoreCase(VectorConfig.voiceGender) ? "Госпожа" : "Господин";
+        String lower = message.toLowerCase(java.util.Locale.ROOT);
+        if (lower.contains("госпожа") || lower.contains("господин")) return message;
+        return title + ", " + Character.toLowerCase(message.charAt(0)) + message.substring(1);
     }
 
     private static boolean isCompletionClaim(String message) {
