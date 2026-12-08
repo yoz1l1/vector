@@ -390,7 +390,6 @@ public final class GameAgent {
             String id = Registries.ITEM.getId(stack.getItem()).toString().toLowerCase(java.util.Locale.ROOT);
             if (wanted.equals(display) || wanted.equals(id)) {
                 sourceScreenSlot = i;
-                found = stack;
                 break;
             }
         }
