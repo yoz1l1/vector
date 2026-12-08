@@ -67,12 +67,21 @@ public final class VectorScreen extends Screen {
             int ty = panelY + 69 + i * 43;
             boolean selected = tab == Tab.values()[i];
             boolean hover = inside(mouseX, mouseY, panelX + 17, ty - 7, panelX + sidebarWidth - 8, ty + 22);
-            float pulse = hover ? 1f : 0f;
-            int fill = selected ? 0xAA31566D : hover ? 0x773D6277 : 0x00000000;
+            float scale = hover ? 1.025f : 1.0f;
+            float centerX = panelX + 80f, centerY = ty + 7f;
+            c.getMatrices().push();
+            c.getMatrices().translate(centerX, centerY, 0);
+            c.getMatrices().scale(scale, scale, 1f);
+            c.getMatrices().translate(-centerX, -centerY, 0);
+            int fill = selected ? 0xAA31566D : hover ? 0x99436F87 : 0x00000000;
             c.fill(panelX + 17, ty - 7, panelX + sidebarWidth - 8, ty + 22, fill);
-            if (selected || hover) c.fill(panelX + 17, ty - 7, panelX + 20, ty + 22, accent);
+            if (selected || hover) {
+                c.fill(panelX + 17, ty - 7, panelX + 20, ty + 22, accent);
+                c.fill(panelX + 20, ty - 7, panelX + sidebarWidth - 8, ty - 6, 0x553FFFFFFF);
+            }
             c.drawText(textRenderer, Text.literal(labels[i]), panelX + 28, ty + 3,
                     selected || hover ? 0xFFFFFFFF : 0xFFC5D6E2, false);
+            c.getMatrices().pop();
         }
 
         int x = panelX + sidebarWidth + 22;
