@@ -18,7 +18,7 @@ public final class VectorConfig {
     public static boolean notifications = true;
     public static String language = "ru";
     public static String assistantName = "V.E.C.T.O.R.";
-    /** master, mistress, or neutral */
+    /** male or female grammatical voice setting */
     public static String voiceGender = "male";
     public static int pushToTalkKey = 86;
     public static int menuKey = 74;
