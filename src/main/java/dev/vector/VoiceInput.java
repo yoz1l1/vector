@@ -74,6 +74,7 @@ public final class VoiceInput implements AutoCloseable {
 
             try (Recognizer recognizer = new Recognizer(model, SAMPLE_RATE)) {
                 byte[] buffer = new byte[4096];
+                StringBuilder transcript = new StringBuilder();
                 while (recording) {
                     int count;
                     try {
@@ -82,10 +83,12 @@ public final class VoiceInput implements AutoCloseable {
                         if (!recording) break;
                         throw closedByStop;
                     }
-                    if (count > 0) recognizer.acceptWaveForm(buffer, count);
+                    if (count > 0 && recognizer.acceptWaveForm(buffer, count)) {
+                        appendTranscript(transcript, extractText(recognizer.getResult()));
+                    }
                 }
-                String result = recognizer.getFinalResult();
-                String text = extractText(result);
+                appendTranscript(transcript, extractText(recognizer.getFinalResult()));
+                String text = transcript.toString().trim();
                 if (!text.isBlank()) onText.accept(text);
             } finally {
                 if (microphone.isOpen()) {
@@ -101,6 +104,12 @@ public final class VoiceInput implements AutoCloseable {
             recording = false;
             line = null;
         }
+    }
+
+    private static void appendTranscript(StringBuilder transcript, String part) {
+        if (part == null || part.isBlank()) return;
+        if (transcript.length() > 0) transcript.append(' ');
+        transcript.append(part.trim());
     }
 
     private static String extractText(String json) {
