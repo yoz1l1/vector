@@ -19,7 +19,7 @@ public final class VectorHud {
     private static volatile long visibleUntil;
     private static volatile long shownAt;
     private static volatile String providerNotice = "";
-    private static volatile long responseToken;
+    private static volatile long responseToken;\n    private static float scrollPosition;
 
     private VectorHud() {}
 
@@ -31,15 +31,20 @@ public final class VectorHud {
         visibleUntil = shownAt + 5000L;
     }
 
-    public static void setStreamingResponse(String value) {\n        response = value == null ? "" : value;\n        visibleUntil = Long.MAX_VALUE;\n    }\n\n    public static void setResponse(String value) {
+    public static void setStreamingResponse(String value) {
+        response = value == null ? "" : value;
+        visibleUntil = Long.MAX_VALUE;
+    }
+
+    public static void setResponse(String value) {
         response = value == null ? "" : value;
         if (shownAt == 0L) shownAt = System.currentTimeMillis();
         long token = ++responseToken;
         visibleUntil = VectorConfig.ttsEnabled ? Long.MAX_VALUE : System.currentTimeMillis() + 5000L;
-        if (!response.isBlank() && !response.startsWith("Анализирую")) {
+        if (value != null && !value.isBlank() && !value.startsWith("Анализирую")) {
             if (VectorConfig.voiceSounds) playVoiceSound();
             if (VectorConfig.ttsEnabled) {
-                VoiceOutput.speak(response, () -> {
+                VoiceOutput.speak(value, () -> {
                     if (responseToken == token) {
                         request = "";
                         response = "";
