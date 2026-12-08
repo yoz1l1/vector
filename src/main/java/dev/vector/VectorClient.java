@@ -100,7 +100,7 @@ public final class VectorClient implements ClientModInitializer {
                 String keyName = org.lwjgl.glfw.GLFW.glfwGetKeyName(VectorConfig.pushToTalkKey, 0);
                 String label = "REC  •  " + (keyName == null ? "KEY" : keyName.toUpperCase(java.util.Locale.ROOT));
                 int width = MinecraftClient.getInstance().textRenderer.getWidth(label) + 24;
-                int x = (drawContext.getScaledWindowWidth() - width) / 2, y = 8;
+                int x = (drawContext.getScaledWindowWidth() - width) / 2, y = 18;
                 int pulse = (int)(145 + 70 * (0.5 + 0.5 * Math.sin(now / 170.0)));
                 drawRounded(drawContext, x, y, width, 18, 0xD914202C);
                 drawRounded(drawContext, x, y, width, 2, (pulse << 24) | 0x00FF6B8A);
