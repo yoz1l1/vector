@@ -18,6 +18,7 @@ public final class VectorClient implements ClientModInitializer {
     private static KeyBinding pushToTalkKey;
     private static KeyBinding menuKey;
     private static boolean recording;
+    private static boolean pushToTalkWasPressed;
     private VoiceInput voiceInput;
 
     public static void rebindPushToTalk(int keyCode) {
@@ -82,14 +83,14 @@ public final class VectorClient implements ClientModInitializer {
             }
 
             boolean pressed = VectorConfig.voiceEnabled && client.currentScreen == null && pushToTalkKey.isPressed();
-            if (pressed && !recording) {
-                recording = true;
-                voiceInput.start();
-                VectorHud.playVoiceStart();
+            if (pressed && !pushToTalkWasPressed && !recording) {
+                recording = voiceInput.start();
+                if (recording) VectorHud.playVoiceStart();
             } else if (!pressed && recording) {
                 recording = false;
                 voiceInput.stop();
             }
+            pushToTalkWasPressed = pressed;
         });
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> { voiceInput.close(); VoiceOutput.stop(); });
