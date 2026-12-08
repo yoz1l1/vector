@@ -209,7 +209,7 @@ public final class VectorScreen extends Screen {
         boolean selected = voice.equals(VectorConfig.ttsVoice);
         String label = (selected ? "✓ " : "") + voice.toUpperCase(java.util.Locale.ROOT);
         drawButton(c, x, y, 108, 26, label, selected ? 0xFF70E1B2 : accent);
-        drawButton(c, x + 113, y, 32, 26, "▶", accent);
+        drawSpeakerButton(c, x + 113, y, accent);
     }
     private void renderAI(DrawContext c, int x, int y, int accent) {
         drawLine(c, "ПОДКЛЮЧЕНИЕ", aiStatus(), x, y);
@@ -329,12 +329,23 @@ public final class VectorScreen extends Screen {
         drawButton(c, x + 155, y + 12, 145, 30, "ГОЛОСОВЫЕ: " + (VectorConfig.voiceSounds ? "ВКЛ" : "ВЫКЛ"), accent);
         c.drawText(textRenderer, Text.literal("ИНТЕРФЕЙСНЫЕ ЗВУКИ"), x, y + 57, 0xFFD0DFE9, false);
         drawButton(c, x, y + 73, 240, 30, "КЛИК  ·  " + VectorConfig.clickSound.toUpperCase(), accent);
-        drawButton(c, x + 250, y + 73, 50, 30, "▶", accent);
+        drawSpeakerButton(c, x + 250, y + 73, accent);
         drawButton(c, x, y + 114, 240, 30, "ЗАПИСЬ  ·  " + VectorConfig.voiceStartSound.toUpperCase(), accent);
-        drawButton(c, x + 250, y + 114, 50, 30, "▶", accent);
+        drawSpeakerButton(c, x + 250, y + 114, accent);
         drawButton(c, x, y + 155, 240, 30, "ОТВЕТ  ·  " + VectorConfig.responseSound.toUpperCase(), accent);
-        drawButton(c, x + 250, y + 155, 50, 30, "▶", accent);
+        drawSpeakerButton(c, x + 250, y + 155, accent);
         drawSlider(c, x, y + 205, 300, "ГРОМКОСТЬ ИНТЕРФЕЙСА", VectorConfig.soundVolume);
+    }
+    private void drawSpeakerButton(DrawContext c, int x, int y, int accent) {
+        drawButton(c, x, y, 32, 26, "", accent);
+        int color = 0xFFFFFFFF;
+        c.fill(x + 8, y + 10, x + 12, y + 17, color);
+        c.fill(x + 12, y + 7, x + 15, y + 20, color);
+        c.fill(x + 15, y + 5, x + 17, y + 22, color);
+        c.fill(x + 19, y + 8, x + 20, y + 10, color);
+        c.fill(x + 21, y + 6, x + 22, y + 8, color);
+        c.fill(x + 19, y + 17, x + 20, y + 19, color);
+        c.fill(x + 21, y + 19, x + 22, y + 21, color);
     }
     private void drawModule(DrawContext c, String name, String state, boolean ready, int accent) {
         c.fill(panelX + 185, moduleY, panelX + panelWidth - 20, moduleY + 30, 0x553D5668);
