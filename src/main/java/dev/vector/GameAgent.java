@@ -278,9 +278,12 @@ public final class GameAgent {
                     String requestedName = action.get("item_name").getAsString().trim();
                     if (requestedName.isEmpty()) throw new IllegalArgumentException("Не указано название предмета.");
                     String scope = action.has("scope") ? action.get("scope").getAsString() : "inventory";
+                    if (!"inventory".equals(scope)) {
+                        throw new IllegalArgumentException("Выбрасывать можно только из личного инвентаря. Сумки и контейнеры не затрагиваются.");
+                    }
                     boolean wholeStack = action.has("whole_stack") && action.get("whole_stack").getAsBoolean();
-                    int dropped = dropNamedItems(client, requestedName, scope, wholeStack);
-                    if (dropped == 0) throw new IllegalArgumentException("Предмет с таким точным названием не найден в выбранной области.");
+                    int dropped = dropNamedItems(client, requestedName, wholeStack);
+                    if (dropped == 0) throw new IllegalArgumentException("Предмет с таким названием не найден в личном инвентаре или совпадение неоднозначно.");
                 } else {
                     throw new IllegalArgumentException("Неизвестное действие: " + type);
                 }
@@ -346,30 +349,49 @@ public final class GameAgent {
                 slot, button, type, client.player);
     }
 
-    private static int dropNamedItems(MinecraftClient client, String requestedName,
-                                      String scope, boolean wholeStack) {
-        boolean includeInventory = "inventory".equals(scope) || "both".equals(scope);
-        boolean includeContainer = "open_container".equals(scope) || "both".equals(scope);
-        if (!includeInventory && !includeContainer)
-            throw new IllegalArgumentException("Недопустимая область выброса.");
-        if (includeContainer) requireOpenContainer(client);
-        String wanted = requestedName.toLowerCase(java.util.Locale.ROOT);
-        int dropped = 0;
+    private static int dropNamedItems(MinecraftClient client, String requestedName, boolean wholeStack) {
+        String wanted = normalizeItemName(requestedName);
+        if (wanted.isBlank()) return 0;
+
+        int exactSlot = -1;
+        int partialSlot = -1;
+        int partialMatches = 0;
         for (int i = 0; i < client.player.currentScreenHandler.slots.size(); i++) {
             Slot slot = client.player.currentScreenHandler.slots.get(i);
-            boolean playerSlot = slot.inventory == client.player.getInventory();
-            if ((playerSlot && !includeInventory) || (!playerSlot && !includeContainer)) continue;
+            if (slot.inventory != client.player.getInventory()) continue;
+            int inventoryIndex = slot.getIndex();
+            if (inventoryIndex < 0 || inventoryIndex > 35) continue;
             ItemStack stack = slot.getStack();
             if (stack.isEmpty()) continue;
-            String display = stack.getName().getString().toLowerCase(java.util.Locale.ROOT);
-            String id = Registries.ITEM.getId(stack.getItem()).toString().toLowerCase(java.util.Locale.ROOT);
-            if (!wanted.equals(display) && !wanted.equals(id)) continue;
-            click(client, i, wholeStack ? 1 : 0, SlotActionType.THROW);
-            dropped++;
+
+            String display = normalizeItemName(stack.getName().getString());
+            String custom = stack.hasCustomName()
+                    ? normalizeItemName(stack.getName().getString()) : "";
+            String id = normalizeItemName(Registries.ITEM.getId(stack.getItem()).toString());
+            if (wanted.equals(display) || wanted.equals(custom) || wanted.equals(id)) {
+                exactSlot = i;
+                break;
+            }
+            if (wanted.length() >= 3 && (display.contains(wanted) || wanted.contains(display))) {
+                partialSlot = i;
+                partialMatches++;
+            }
         }
-        return dropped;
+
+        int target = exactSlot >= 0 ? exactSlot : (partialMatches == 1 ? partialSlot : -1);
+        if (target < 0) return 0;
+        click(client, target, wholeStack ? 1 : 0, SlotActionType.THROW);
+        return 1;
     }
 
+    private static String normalizeItemName(String value) {
+        if (value == null) return "";
+        return java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFKC)
+                .replaceAll("§.", "")
+                .toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[^\\p{L}\\p{N}:_ ]", " ")
+                .replaceAll("\\s+", " ").trim();
+    }
 
     private static boolean isServerBag(ItemStack stack) {
         if (stack == null || stack.isEmpty()
