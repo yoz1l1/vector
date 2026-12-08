@@ -77,9 +77,18 @@ public final class VoiceOutput {
     }
 
     public static void speak(String text) {
-        if (!VectorConfig.ttsEnabled || text == null || text.isBlank()) return;
+        if (!VectorConfig.ttsEnabled) return;
+        speakWithVoice(text, VectorConfig.ttsVoice);
+    }
+
+    public static void speakPreview(String text, String voice) {
+        speakWithVoice(text, voice);
+    }
+
+    private static void speakWithVoice(String text, String requestedVoice) {
+        if (text == null || text.isBlank()) return;
         String safeText = text.length() > 1200 ? text.substring(0, 1200) : text;
-        String voice = VOICES.contains(VectorConfig.ttsVoice) ? VectorConfig.ttsVoice : "aidar";
+        String voice = VOICES.contains(requestedVoice) ? requestedVoice : "aidar";
         int voiceId = getVoiceId(voice);
         float volume = Math.max(0f, Math.min(1f, VectorConfig.ttsVolume));
         Thread worker = new Thread(() -> synthesizeAndPlay(safeText, voiceId, volume),
