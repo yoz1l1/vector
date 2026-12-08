@@ -25,6 +25,7 @@ public final class VectorHud {
     public static void setRequest(String value) {
         request = value == null ? "" : value;
         response = "";
+        providerNotice = "";
         shownAt = System.currentTimeMillis();
         visibleUntil = shownAt + 5000L;
     }
