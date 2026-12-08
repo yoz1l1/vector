@@ -84,6 +84,8 @@ public final class VectorClient implements ClientModInitializer {
 
             boolean pressed = VectorConfig.voiceEnabled && client.currentScreen == null && pushToTalkKey.isPressed();
             if (pressed && !pushToTalkWasPressed && !recording) {
+                VoiceOutput.stop();
+                VectorHud.clear();
                 recording = voiceInput.start();
                 if (recording) VectorHud.playVoiceStart();
             } else if (!pressed && recording) {
