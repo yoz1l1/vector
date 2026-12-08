@@ -627,6 +627,10 @@ public final class VectorScreen extends Screen {
     }
 
     @Override public boolean charTyped(char chr, int modifiers) {
+        if (tab == Tab.VOICE && ttsKeyFocused && !Character.isISOControl(chr)) {
+            if (keyDraft.length() < 256) keyDraft += chr;
+            return true;
+        }
         if (tab == Tab.AI && (keyFocused || modelFocused) && !Character.isISOControl(chr)) {
             if (keyFocused && keyDraft.length() < 256) keyDraft += chr;
             if (modelFocused && modelDraft.length() < 100) modelDraft += chr;
@@ -636,6 +640,17 @@ public final class VectorScreen extends Screen {
     }
 
     @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (tab == Tab.VOICE && ttsKeyFocused) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) { ttsKeyFocused=false; return true; }
+            if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_V && client != null) {
+                String clip=client.keyboard.getClipboard();
+                if (clip!=null) { String clean=clip.replaceAll("[\\r\\n\\t]", "").trim(); int left=256-keyDraft.length(); if(left>0) keyDraft+=clean.substring(0,Math.min(clean.length(),left)); }
+                return true;
+            }
+            if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_A) { keyDraft=""; return true; }
+            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) { if(!keyDraft.isEmpty()) keyDraft=keyDraft.substring(0,keyDraft.length()-1); return true; }
+            if (keyCode == GLFW.GLFW_KEY_ENTER) { ttsKeyFocused=false; return true; }
+        }
         if (bindingAction != null) {
             if (keyCode == GLFW.GLFW_KEY_ESCAPE) { bindingAction = null; return true; }
             if (bindingAction.equals("ptt")) VectorClient.rebindPushToTalk(keyCode);
