@@ -48,7 +48,7 @@ public final class GameAgent {
                     try {
                         acceptResponse(mc, answer);
                     } catch (Exception ex) {
-                        VectorHud.setResponse("Не удалось обработать ответ: " + ex.getMessage());
+                        VectorHud.setResponse("Не удалось обработать ответ: " + (ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage()));
                     }
                 }),
                 error -> MinecraftClient.getInstance().execute(() -> {
@@ -144,96 +144,155 @@ public final class GameAgent {
     }
 
     private static void acceptResponse(MinecraftClient client, String raw) {
-        String json = raw.trim();
+        String source = raw == null ? "" : raw.trim();
+        if (source.isEmpty()) {
+            VectorHud.setResponse("Нейросеть вернула пустой ответ. Попробуй ещё раз.");
+            return;
+        }
+
+        // Accept JSON wrapped in Markdown fences, but do not fail the whole
+        // voice interaction if a provider unexpectedly returns plain text.
+        String json = source;
         if (json.startsWith("```")) {
-            json = json.replaceFirst("^\\\\`\\\\`\\\\`(?:json)?\\\\s*", "");
-            json = json.replaceFirst("\\\\s*\\\\`\\\\`\\\\`$", "");
+            int firstLine = json.indexOf('\n');
+            if (firstLine >= 0) json = json.substring(firstLine + 1);
+            int fence = json.lastIndexOf("```");
+            if (fence >= 0) json = json.substring(0, fence);
+            json = json.trim();
         }
-        JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-        String mode = root.has("mode") ? root.get("mode").getAsString() : "chat";
-        String message = root.has("message") ? root.get("message").getAsString() : "Готово.";
-        if (message.length() > 200) {
-            int cut = message.lastIndexOf(' ', 197);
-            if (cut < 120) cut = 197;
-            message = message.substring(0, cut).trim() + "…";
-        }
-        if ("chat".equalsIgnoreCase(mode)) {
-            VectorHud.setResponse(message);
-            return;
-        }
-        if ("settings".equalsIgnoreCase(mode)) {
-            JsonArray settingsActions = root.getAsJsonArray("actions");
-            if (settingsActions == null || settingsActions.isEmpty() || settingsActions.size() > 4)
-                throw new IllegalArgumentException("Некорректный список настроек.");
-            for (JsonElement element : settingsActions) applyGameSetting(client, element.getAsJsonObject());
-            VectorHud.setResponse(message);
-            return;
-        }
-        if (!"inventory".equalsIgnoreCase(mode)) {
-            VectorHud.setResponse("Этот тип действий запрещён. Доступны инвентарь, разрешённые настройки и общение.");
-            return;
-        }
-        JsonArray actions = root.getAsJsonArray("actions");
-        if (actions == null || actions.size() > 4) throw new IllegalArgumentException("Некорректный список действий.");
-        for (JsonElement element : actions) {
-            JsonObject action = element.getAsJsonObject();
-            String type = action.get("action").getAsString();
-            int slot = action.has("slot") ? action.get("slot").getAsInt() : -1;
-            if ("open_bag".equals(type)) {
-                int bagSlot = action.get("bag_slot").getAsInt();
-                String itemName = action.get("item_name").getAsString();
-                boolean toHand = action.has("to_hand") && action.get("to_hand").getAsBoolean();
-                int targetSlot = action.has("target_slot") ? action.get("target_slot").getAsInt() : -1;
-                beginBagTransfer(client, bagSlot, itemName, targetSlot, toHand);
+        int firstBrace = json.indexOf('{');
+        int lastBrace = json.lastIndexOf('}');
+        if (firstBrace >= 0 && lastBrace > firstBrace) json = json.substring(firstBrace, lastBrace + 1);
+
+        JsonObject root;
+        try {
+            JsonElement parsed = JsonParser.parseString(json);
+            if (!parsed.isJsonObject()) {
+                VectorHud.setResponse(source);
                 return;
-            } else if ("select_slot".equals(type)) {
-                if (slot < 0 || slot > 8) throw new IllegalArgumentException("Индекс хотбара вне диапазона 0..8.");
-                if (slot > 8) throw new IllegalArgumentException("Для выбора руки нужен слот хотбара.");
-                client.player.getInventory().selectedSlot = slot;
-            } else if ("swap_to_hand".equals(type)) {
-                if (slot < 0 || slot > 35) throw new IllegalArgumentException("Индекс инвентаря вне диапазона 0..35.");
-                int screenSlot = -1;
-                for (int i = 0; i < client.player.currentScreenHandler.slots.size(); i++) {
-                    Slot candidate = client.player.currentScreenHandler.slots.get(i);
-                    if (candidate.inventory == client.player.getInventory() && candidate.getIndex() == slot) {
-                        screenSlot = i;
-                        break;
-                    }
-                }
-                if (screenSlot < 0) throw new IllegalArgumentException("Не удалось найти слот предмета в открытом интерфейсе.");
-                client.interactionManager.clickSlot(client.player.currentScreenHandler.syncId, screenSlot,
-                        client.player.getInventory().selectedSlot, SlotActionType.SWAP, client.player);
-            } else if ("quick_move".equals(type)) {
-                requireOpenContainer(client);
-                int screenSlot = requireScreenSlot(client, action.get("screen_slot").getAsInt());
-                if (client.player.currentScreenHandler.slots.get(screenSlot).getStack().isEmpty())
-                    throw new IllegalArgumentException("Слот пуст.");
-                click(client, screenSlot, 0, SlotActionType.QUICK_MOVE);
-            } else if ("move_stack".equals(type)) {
-                requireOpenContainer(client);
-                int from = requireScreenSlot(client, action.get("from_screen_slot").getAsInt());
-                int to = requireScreenSlot(client, action.get("to_screen_slot").getAsInt());
-                if (from == to) throw new IllegalArgumentException("Исходный и целевой слоты совпадают.");
-                if (client.player.currentScreenHandler.slots.get(from).getStack().isEmpty())
-                    throw new IllegalArgumentException("Исходный слот пуст.");
-                click(client, from, 0, SlotActionType.PICKUP);
-                click(client, to, 0, SlotActionType.PICKUP);
-                if (!client.player.currentScreenHandler.getCursorStack().isEmpty())
-                    click(client, from, 0, SlotActionType.PICKUP);
-            } else if ("drop_item".equals(type)) {
-                String requestedName = action.get("item_name").getAsString().trim();
-                if (requestedName.isEmpty()) throw new IllegalArgumentException("Не указано название предмета.");
-                String scope = action.has("scope") ? action.get("scope").getAsString() : "inventory";
-                boolean wholeStack = action.has("whole_stack") && action.get("whole_stack").getAsBoolean();
-                int dropped = dropNamedItems(client, requestedName, scope, wholeStack);
-                if (dropped == 0) throw new IllegalArgumentException("Предмет с таким точным названием не найден в выбранной области.");
-            } else {
-                throw new IllegalArgumentException("Действие запрещено: " + type);
+            }
+            root = parsed.getAsJsonObject();
+        } catch (Exception parseError) {
+            VectorHud.setResponse(source);
+            return;
+        }
+
+        String mode = root.has("mode") && root.get("mode").isJsonPrimitive()
+                ? root.get("mode").getAsString() : "chat";
+        String message = "";
+        for (String field : new String[]{"message", "reply", "response", "text"}) {
+            if (root.has(field) && root.get(field).isJsonPrimitive()) {
+                message = root.get(field).getAsString().trim();
+                if (!message.isBlank()) break;
             }
         }
-        VectorHud.setResponse(message);
+        if (message.length() > 600) {
+            int cut = message.lastIndexOf(' ', 597);
+            if (cut < 300) cut = 597;
+            message = message.substring(0, cut).trim() + "…";
+        }
+
+        if ("chat".equalsIgnoreCase(mode)) {
+            VectorHud.setResponse(message.isBlank() ? "Я не получил текстовый ответ. Повтори запрос." : message);
+            return;
+        }
+
+        boolean settings = "settings".equalsIgnoreCase(mode);
+        boolean inventory = "inventory".equalsIgnoreCase(mode);
+        if (!settings && !inventory) {
+            VectorHud.setResponse(message.isBlank()
+                    ? "Не удалось определить тип ответа. Попробуй сформулировать запрос иначе."
+                    : message);
+            return;
+        }
+
+        JsonArray actions = root.has("actions") && root.get("actions").isJsonArray()
+                ? root.getAsJsonArray("actions") : null;
+        if (actions == null || actions.isEmpty() || actions.size() > 4) {
+            if (!message.isBlank() && !isCompletionClaim(message)) {
+                VectorHud.setResponse(message);
+            } else {
+                VectorHud.setResponse("Не выполнено: нейросеть не прислала корректную команду. Скажи запрос ещё раз.");
+            }
+            return;
+        }
+
+        try {
+            for (JsonElement element : actions) {
+                if (!element.isJsonObject()) throw new IllegalArgumentException("Элемент команды имеет неверный формат.");
+                JsonObject action = element.getAsJsonObject();
+                if (settings) {
+                    applyGameSetting(client, action);
+                    continue;
+                }
+
+                if (!action.has("action") || !action.get("action").isJsonPrimitive())
+                    throw new IllegalArgumentException("В команде не указан тип действия.");
+                String type = action.get("action").getAsString();
+                int slot = action.has("slot") ? action.get("slot").getAsInt() : -1;
+                if ("open_bag".equals(type)) {
+                    int bagSlot = action.get("bag_slot").getAsInt();
+                    String itemName = action.get("item_name").getAsString();
+                    boolean toHand = action.has("to_hand") && action.get("to_hand").getAsBoolean();
+                    int targetSlot = action.has("target_slot") ? action.get("target_slot").getAsInt() : -1;
+                    beginBagTransfer(client, bagSlot, itemName, targetSlot, toHand);
+                    return;
+                } else if ("select_slot".equals(type)) {
+                    if (slot < 0 || slot > 8) throw new IllegalArgumentException("Индекс хотбара вне диапазона 0..8.");
+                    client.player.getInventory().selectedSlot = slot;
+                } else if ("swap_to_hand".equals(type)) {
+                    if (slot < 0 || slot > 35) throw new IllegalArgumentException("Индекс инвентаря вне диапазона 0..35.");
+                    int screenSlot = -1;
+                    for (int i = 0; i < client.player.currentScreenHandler.slots.size(); i++) {
+                        Slot candidate = client.player.currentScreenHandler.slots.get(i);
+                        if (candidate.inventory == client.player.getInventory() && candidate.getIndex() == slot) {
+                            screenSlot = i;
+                            break;
+                        }
+                    }
+                    if (screenSlot < 0) throw new IllegalArgumentException("Не удалось найти слот предмета в открытом интерфейсе.");
+                    client.interactionManager.clickSlot(client.player.currentScreenHandler.syncId, screenSlot,
+                            client.player.getInventory().selectedSlot, SlotActionType.SWAP, client.player);
+                } else if ("quick_move".equals(type)) {
+                    requireOpenContainer(client);
+                    int screenSlot = requireScreenSlot(client, action.get("screen_slot").getAsInt());
+                    if (client.player.currentScreenHandler.slots.get(screenSlot).getStack().isEmpty())
+                        throw new IllegalArgumentException("Слот пуст.");
+                    click(client, screenSlot, 0, SlotActionType.QUICK_MOVE);
+                } else if ("move_stack".equals(type)) {
+                    requireOpenContainer(client);
+                    int from = requireScreenSlot(client, action.get("from_screen_slot").getAsInt());
+                    int to = requireScreenSlot(client, action.get("to_screen_slot").getAsInt());
+                    if (from == to) throw new IllegalArgumentException("Исходный и целевой слоты совпадают.");
+                    if (client.player.currentScreenHandler.slots.get(from).getStack().isEmpty())
+                        throw new IllegalArgumentException("Исходный слот пуст.");
+                    click(client, from, 0, SlotActionType.PICKUP);
+                    click(client, to, 0, SlotActionType.PICKUP);
+                    if (!client.player.currentScreenHandler.getCursorStack().isEmpty())
+                        click(client, from, 0, SlotActionType.PICKUP);
+                } else if ("drop_item".equals(type)) {
+                    String requestedName = action.get("item_name").getAsString().trim();
+                    if (requestedName.isEmpty()) throw new IllegalArgumentException("Не указано название предмета.");
+                    String scope = action.has("scope") ? action.get("scope").getAsString() : "inventory";
+                    boolean wholeStack = action.has("whole_stack") && action.get("whole_stack").getAsBoolean();
+                    int dropped = dropNamedItems(client, requestedName, scope, wholeStack);
+                    if (dropped == 0) throw new IllegalArgumentException("Предмет с таким точным названием не найден в выбранной области.");
+                } else {
+                    throw new IllegalArgumentException("Неизвестное действие: " + type);
+                }
+            }
+            VectorHud.setResponse(message.isBlank() ? "Выполнено." : message);
+        } catch (Exception actionError) {
+            VectorHud.setResponse("Не выполнено: " + (actionError.getMessage() == null
+                    ? actionError.getClass().getSimpleName() : actionError.getMessage()));
+        }
     }
 
+    private static boolean isCompletionClaim(String message) {
+        String normalized = message.toLowerCase(java.util.Locale.ROOT).replaceAll("[!?.\\s]+", " ").trim();
+        return normalized.equals("готово") || normalized.equals("выполнено")
+                || normalized.equals("сделано") || normalized.equals("успешно");
+    }
 
     private static void applyGameSetting(MinecraftClient client, JsonObject action) {
         String type = action.get("action").getAsString();
