@@ -574,52 +574,57 @@ public final class VectorScreen extends Screen {
     }
     private static float ease(float v) { return v * v * (3f - 2f * v); }
 
+    private Identifier soundEvent(String name) {
+        return Identifier.of("minecraft", switch (name) {
+            case "ping" -> "entity.experience_orb.pickup";
+            case "glass" -> "block.amethyst_block.hit";
+            case "pulse" -> "block.beacon.activate";
+            case "sonar" -> "block.note_block.pling";
+            case "bloom" -> "block.conduit.activate";
+            case "ripple" -> "block.respawn_anchor.charge";
+            default -> "block.note_block.hat";
+        });
+    }
+
+    private float soundPitch(String name) {
+        return switch (name) {
+            case "glass" -> 1.12f;
+            case "pulse" -> 0.82f;
+            case "sonar" -> 1.28f;
+            case "bloom" -> 0.94f;
+            case "ripple" -> 0.72f;
+            default -> 1.0f;
+        };
+    }
+
     private void playUiSound() {
         if (!VectorConfig.uiSounds || client == null) return;
-        Identifier event = switch (VectorConfig.clickSound) {
-            case "soft" -> Identifier.of("minecraft", "block.note_block.hat");
-            case "click" -> Identifier.of("minecraft", "ui.button.click");
-            default -> Identifier.of("minecraft", "block.amethyst_block.chime");
-        };
-        float pitch = "digital".equals(VectorConfig.clickSound) ? 1.35f : 1.0f;
-        client.getSoundManager().play(new PositionedSoundInstance(event, SoundCategory.MASTER,
-                VectorConfig.soundVolume, pitch, Random.create(), false, 0,
+        String name = VectorConfig.clickSound;
+        client.getSoundManager().play(new PositionedSoundInstance(soundEvent(name), SoundCategory.MASTER,
+                VectorConfig.soundVolume, soundPitch(name), Random.create(), false, 0,
                 net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
     }
 
     private void playPreviewClickSound() {
         if (client == null) return;
-        Identifier event = switch (VectorConfig.clickSound) {
-            case "soft" -> Identifier.of("minecraft", "block.note_block.hat");
-            case "click" -> Identifier.of("minecraft", "ui.button.click");
-            default -> Identifier.of("minecraft", "block.amethyst_block.chime");
-        };
-        float pitch = "digital".equals(VectorConfig.clickSound) ? 1.35f : 1.0f;
-        client.getSoundManager().play(new PositionedSoundInstance(event, SoundCategory.MASTER,
-                VectorConfig.soundVolume, pitch, Random.create(), false, 0,
+        String name = VectorConfig.clickSound;
+        client.getSoundManager().play(new PositionedSoundInstance(soundEvent(name), SoundCategory.MASTER,
+                VectorConfig.soundVolume, soundPitch(name), Random.create(), false, 0,
                 net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
     }
     private void playPreviewStartSound() {
         if (client == null) return;
-        Identifier event = switch (VectorConfig.voiceStartSound) {
-            case "ping" -> Identifier.of("minecraft", "entity.experience_orb.pickup");
-            case "soft" -> Identifier.of("minecraft", "block.note_block.hat");
-            default -> Identifier.of("minecraft", "block.amethyst_block.chime");
-        };
+        Identifier event = soundEvent(VectorConfig.voiceStartSound);
         client.getSoundManager().play(new PositionedSoundInstance(event, SoundCategory.MASTER,
-                VectorConfig.soundVolume, 1.35f, Random.create(), false, 0,
+                VectorConfig.soundVolume, soundPitch(VectorConfig.voiceStartSound), Random.create(), false, 0,
                 net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
     }
 
     private void playPreviewSound() {
         if (client == null) return;
-        Identifier event = switch (VectorConfig.responseSound) {
-            case "ping" -> Identifier.of("minecraft", "entity.experience_orb.pickup");
-            case "soft" -> Identifier.of("minecraft", "block.note_block.hat");
-            default -> Identifier.of("minecraft", "block.amethyst_block.chime");
-        };
+        Identifier event = soundEvent(VectorConfig.responseSound);
         client.getSoundManager().play(new PositionedSoundInstance(event, SoundCategory.MASTER,
-                VectorConfig.soundVolume, 1.0f, Random.create(), false, 0,
+                VectorConfig.soundVolume, soundPitch(VectorConfig.responseSound), Random.create(), false, 0,
                 net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
     }
 
@@ -773,8 +778,13 @@ public final class VectorScreen extends Screen {
         for(int i=0;i<colors.length;i++) if(colors[i]==current) return colors[(i+1)%colors.length];
         return colors[0];
     }
-    private String nextSound(String current) { return switch(current) { case "digital" -> "soft"; case "soft" -> "click"; default -> "digital"; }; }
-    private String nextResponseSound(String current) { return switch(current) { case "chime" -> "ping"; case "ping" -> "soft"; default -> "chime"; }; }
+    private String nextSound(String current) { return nextSoundOption(current); }
+    private String nextResponseSound(String current) { return nextSoundOption(current); }
+    private String nextSoundOption(String current) {
+        String[] sounds = {"soft", "ping", "glass", "pulse", "sonar", "bloom", "ripple"};
+        for (int i = 0; i < sounds.length; i++) if (sounds[i].equals(current)) return sounds[(i + 1) % sounds.length];
+        return sounds[0];
+    }
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
