@@ -21,6 +21,7 @@ public final class VectorScreen extends Screen {
     private long tabChangedAt = openedAt;
     private int moduleY;
     private final float[] tabHover = new float[5];
+    private String bindingAction;
     private double pointerX, pointerY, lastClickX, lastClickY;
     private long lastClickAt;
 
@@ -136,7 +137,7 @@ public final class VectorScreen extends Screen {
         drawLine(c, "РАСПОЗНАВАНИЕ", "VOSK / LOCAL", x + 220, y + 134);
         drawLine(c, "НЕЙРОСЕТЬ", aiStatus(), x + 220, y + 156);
         c.fill(x, y + 244, panelX + panelWidth - 22, y + 286, 0x553A5669);
-        c.drawText(textRenderer, Text.literal("МИКРОФОН АКТИВЕН ТОЛЬКО ПРИ УДЕРЖАНИИ V."), x + 12, y + 254, 0xFFE0EDF4, false);
+        c.drawText(textRenderer, Text.literal("МИКРОФОН АКТИВЕН ПРИ УДЕРЖАНИИ " + keyName(VectorConfig.pushToTalkKey) + "."), x + 12, y + 254, 0xFFE0EDF4, false);
         c.drawText(textRenderer, Text.literal("В облако отправляется распознанный текст, не аудио."), x + 12, y + 269, 0xFFB8CCD9, false);
     }
 
@@ -168,11 +169,14 @@ public final class VectorScreen extends Screen {
 
     private void renderVoice(DrawContext c, int x, int y, int accent) {
         drawLine(c, "СОСТОЯНИЕ", VectorConfig.voiceEnabled ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН", x, y);
-        drawLine(c, "КЛАВИША", "V / УДЕРЖИВАТЬ", x, y + 31);
+        drawLine(c, "КЛАВИША ЗАПИСИ", keyName(VectorConfig.pushToTalkKey) + " / УДЕРЖИВАТЬ", x, y + 31);
+        drawLine(c, "КЛАВИША МЕНЮ", keyName(VectorConfig.menuKey), x, y + 62);
         drawLine(c, "РАСПОЗНАВАНИЕ", "VOSK / 16 KHZ / MONO", x, y + 62);
         drawLine(c, "ОБРАБОТКА", "ЛОКАЛЬНО НА ПК", x, y + 93);
         drawButton(c, x, y + 133, 300, 28, VectorConfig.voiceEnabled ? "ОТКЛЮЧИТЬ ГОЛОС" : "ВКЛЮЧИТЬ ГОЛОС", accent);
-        c.drawText(textRenderer, Text.literal("Удерживай V, чтобы начать запись; отпусти для отправки."), x, y + 180, 0xFFBFD0DC, false);
+        drawButton(c, x, y + 171, 145, 26, bindingAction != null && bindingAction.equals("ptt") ? "НАЖМИ КЛАВИШУ..." : "БИНД ЗАПИСИ", accent);
+        drawButton(c, x + 155, y + 171, 145, 26, bindingAction != null && bindingAction.equals("menu") ? "НАЖМИ КЛАВИШУ..." : "БИНД МЕНЮ", accent);
+        c.drawText(textRenderer, Text.literal("Удерживай назначенную клавишу для записи; отпусти для отправки."), x, y + 211, 0xFFBFD0DC, false);
     }
 
     private void renderAI(DrawContext c, int x, int y, int accent) {
@@ -348,6 +352,10 @@ public final class VectorScreen extends Screen {
         if (tab == Tab.VOICE && inside(mx, my, x, y + 133, x + 300, y + 161)) {
             VectorConfig.voiceEnabled = !VectorConfig.voiceEnabled; VectorConfig.save(); playUiSound(); return true;
         }
+        if (tab == Tab.VOICE) {
+            if (inside(mx, my, x, y + 171, x + 145, y + 197)) { bindingAction = "ptt"; return true; }
+            if (inside(mx, my, x + 155, y + 171, x + 300, y + 197)) { bindingAction = "menu"; return true; }
+        }
         if (tab == Tab.AI) {
             keyFocused = inside(mx, my, x, y + 133, x + 330, y + 160);
             modelFocused = inside(mx, my, x, y + 80, x + 330, y + 107);
@@ -428,6 +436,12 @@ public final class VectorScreen extends Screen {
     }
 
     @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (bindingAction != null) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) { bindingAction = null; return true; }
+            if (bindingAction.equals("ptt")) VectorClient.rebindPushToTalk(keyCode);
+            else VectorClient.rebindMenu(keyCode);
+            bindingAction = null; playUiSound(); return true;
+        }
         if (tab == Tab.AI && (keyFocused || modelFocused)) {
             if (keyCode == GLFW.GLFW_KEY_ESCAPE) { keyFocused = modelFocused = false; return true; }
             if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_V && keyFocused && client != null) {
@@ -440,6 +454,11 @@ public final class VectorScreen extends Screen {
             if (keyCode == GLFW.GLFW_KEY_ENTER) { keyFocused = modelFocused = false; return true; }
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    private String keyName(int code) {
+        String name = GLFW.glfwGetKeyName(code, 0);
+        return name == null ? "KEY " + code : name.toUpperCase(java.util.Locale.ROOT);
     }
 
     private boolean inside(double mx,double my,int l,int t,int r,int b) { return mx>=l && mx<=r && my>=t && my<=b; }
