@@ -361,8 +361,25 @@ public final class GameAgent {
             return;
         }
 
+        if ("*".equals(task.itemName) || "all".equalsIgnoreCase(task.itemName)
+                || "всё".equalsIgnoreCase(task.itemName) || "все".equalsIgnoreCase(task.itemName)) {
+            int movedStacks = 0;
+            boolean leftovers = false;
+            for (int i = 0; i < client.player.currentScreenHandler.slots.size(); i++) {
+                Slot slot = client.player.currentScreenHandler.slots.get(i);
+                if (slot.inventory == client.player.getInventory() || slot.getStack().isEmpty()) continue;
+                click(client, i, 0, SlotActionType.QUICK_MOVE);
+                if (slot.getStack().isEmpty()) movedStacks++;
+                else leftovers = true;
+            }
+            String result = leftovers
+                    ? "Часть предметов перенесена (" + movedStacks + " слотов); оставшиеся не поместились и остались в шалкере."
+                    : "Все доступные предметы из шалкера перенесены в инвентарь.";
+            startReturningShulker(client, task, result);
+            return;
+        }
+
         int sourceScreenSlot = -1;
-        ItemStack found = ItemStack.EMPTY;
         String wanted = task.itemName.toLowerCase(java.util.Locale.ROOT);
         for (int i = 0; i < client.player.currentScreenHandler.slots.size(); i++) {
             Slot slot = client.player.currentScreenHandler.slots.get(i);
