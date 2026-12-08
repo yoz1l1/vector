@@ -454,8 +454,9 @@ public final class VoiceOutput {
                 line.write(buffer, 0, read);
                 playedFrames += read / Math.max(1, format.getFrameSize());
                 if (totalFrames > 0 && words.length > 0 && onProgress != null) {
-                    int word = Math.min(words.length - 1,
-                            (int)((playedFrames / (double) totalFrames) * words.length));
+                    int targetChar = (int)(playedFrames / (double) totalFrames * spokenText.length());
+                    int word = 0;
+                    while (word + 1 < wordEnds.length && wordEnds[word + 1] <= targetChar) word++;
                     if (word != lastWord) {
                         lastWord = word;
                         onProgress.accept(spokenText.substring(0, wordEnds[word]));
