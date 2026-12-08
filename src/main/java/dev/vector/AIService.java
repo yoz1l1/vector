@@ -109,17 +109,44 @@ public final class AIService {
         try (OutputStream out = connection.getOutputStream()) { out.write(data); }
 
         int status = connection.getResponseCode();
-        InputStream stream = status >= 200 && status < 300
-                ? connection.getInputStream() : connection.getErrorStream();
+        InputStream stream;
+        try {
+            stream = status >= 200 && status < 300
+                    ? connection.getInputStream() : connection.getErrorStream();
+        } catch (Exception ignored) {
+            stream = connection.getErrorStream();
+        }
+
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (InputStream in = stream) { in.transferTo(bytes); }
+        if (stream != null) {
+            try (InputStream in = stream) {
+                in.transferTo(bytes);
+            }
+        }
         String raw = bytes.toString(StandardCharsets.UTF_8);
         connection.disconnect();
-        JsonObject json = JsonParser.parseString(raw).getAsJsonObject();
+
+        if (raw.isBlank()) {
+            if (status < 200 || status >= 300) {
+                throw new IllegalStateException("Ошибка API (HTTP " + status
+                        + "): сервер не вернул описание ошибки. Проверь API-ключ, модель и доступ к API.");
+            }
+            throw new IllegalStateException("API вернул пустой ответ (HTTP " + status + ").");
+        }
+
+        JsonObject json;
+        try {
+            json = JsonParser.parseString(raw).getAsJsonObject();
+        } catch (Exception parseError) {
+            throw new IllegalStateException("Не удалось разобрать ответ API (HTTP " + status
+                    + "): " + raw.substring(0, Math.min(raw.length(), 300)));
+        }
         if (status < 200 || status >= 300) {
-            String message = json.has("error") && json.get("error").isJsonObject()
-                    ? json.getAsJsonObject("error").get("message").getAsString()
-                    : "HTTP " + status;
+            String message = "HTTP " + status;
+            if (json.has("error") && json.get("error").isJsonObject()
+                    && json.getAsJsonObject("error").has("message")) {
+                message = json.getAsJsonObject("error").get("message").getAsString();
+            }
             throw new IllegalStateException("Ошибка API (" + status + "): " + message);
         }
         return json;
