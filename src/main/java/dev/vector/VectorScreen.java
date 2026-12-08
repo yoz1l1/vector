@@ -23,6 +23,8 @@ public final class VectorScreen extends Screen {
     private final float[] tabHover = new float[6];
     private String bindingAction;
     private String sliderTarget;
+    private String colorTarget = "background";
+    private float pickerHue, pickerSaturation = 0.65f, pickerBrightness = 0.75f;
     private double pointerX, pointerY, lastClickX, lastClickY;
     private long lastClickAt;
 
@@ -35,7 +37,6 @@ public final class VectorScreen extends Screen {
 
     @Override
     public void render(DrawContext c, int mouseX, int mouseY, float delta) {
-        renderBackground(c, mouseX, mouseY, delta);
         pointerX = mouseX;
         pointerY = mouseY;
         panelWidth = Math.min(760, width - 24);
@@ -49,14 +50,14 @@ public final class VectorScreen extends Screen {
         c.getMatrices().scale(0.96f + 0.04f * open, 0.96f + 0.04f * open, 1f);
         c.getMatrices().translate(-width / 2.0, -height / 2.0, 0);
 
-        int bgAlpha = (int)(MathHelper.clamp(VectorConfig.backgroundOpacity, 35, 100) * 2.35f);
+        int bgAlpha = Math.round(MathHelper.clamp(VectorConfig.backgroundOpacity, 15, 95) * 2.55f);
         int bg = (bgAlpha << 24) | (VectorConfig.backgroundColor & 0xFFFFFF);
         int accent = 0xFF000000 | (VectorConfig.accentColor & 0xFFFFFF);
         int outline = 0xFF000000 | (VectorConfig.outlineColor & 0xFFFFFF);
 
         drawRounded(c, panelX, panelY, panelWidth, panelHeight, 18, outline);
         drawRounded(c, panelX + 2, panelY + 2, panelWidth - 4, panelHeight - 4, 16, bg);
-        drawRounded(c, panelX + 2, panelY + 2, panelWidth - 4, 3, 3, accent);
+        drawRounded(c, panelX + 20, panelY + 5, 58, 3, 2, accent);
 
         c.drawText(textRenderer, Text.literal("V.E.C.T.O.R."), panelX + 20, panelY + 15, 0xFFFFFFFF, true);
         c.drawText(textRenderer, Text.literal("PERSONAL AI INTERFACE  /  MINECRAFT CLIENT"), panelX + 20, panelY + 29, 0xFFB7CFDF, false);
@@ -77,12 +78,9 @@ public final class VectorScreen extends Screen {
             c.getMatrices().translate(centerX, centerY, 0);
             c.getMatrices().scale(scale, scale, 1f);
             c.getMatrices().translate(-centerX, -centerY, 0);
-            int fill = selected ? 0xAA31566D : hover ? 0x99436F87 : 0x00000000;
-            c.fill(panelX + 17, ty - 7, panelX + sidebarWidth - 8, ty + 22, fill);
-            if (selected || hover) {
-                c.fill(panelX + 17, ty - 7, panelX + 20, ty + 22, accent);
-                c.fill(panelX + 20, ty - 7, panelX + sidebarWidth - 8, ty - 6, 0x55FFFFFF);
-            }
+            int fill = selected ? 0xCC31566D : hover ? 0x88436F87 : 0x44304050;
+            drawRounded(c, panelX + 17, ty - 7, sidebarWidth - 25, 29, 10, fill);
+            if (selected) drawRounded(c, panelX + 24, ty + 4, 3, 8, 2, accent);
             c.drawText(textRenderer, Text.literal(labels[i]), panelX + 28, ty + 3,
                     selected || hover ? 0xFFFFFFFF : 0xFFC5D6E2, false);
             c.getMatrices().pop();
@@ -115,7 +113,6 @@ public final class VectorScreen extends Screen {
         int x = panelX + (panelWidth - w) / 2, y = panelY + 8;
         boolean hover = inside(mx, my, x, y, x + w, y + h);
         drawRounded(c, x, y, w, h, 14, 0xFF070C12);
-        c.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, hover ? accent : 0xFF263B4A);
         c.drawText(textRenderer, Text.literal("●  VECTOR  /  " + (VectorConfig.aiEnabled ? "ONLINE" : "STANDBY")),
                 x + 12, y + 9, hover ? 0xFFFFFFFF : 0xFFBBD3E2, false);
         long t = System.currentTimeMillis();
@@ -307,9 +304,9 @@ public final class VectorScreen extends Screen {
         c.getMatrices().translate(x + w / 2.0, y + h / 2.0, 0);
         c.getMatrices().scale(scale, scale, 1f);
         c.getMatrices().translate(-(x + w / 2.0), -(y + h / 2.0), 0);
-        drawRounded(c, x, y, w, h, 7, hover ? 0xCC526F83 : 0xAA40596C);
-        c.fill(x, y, x + 2, y + h, accent);
-        if (hover) c.fill(x + 2, y, x + w, y + 1, 0x887DEBFF);
+        drawRounded(c, x, y, w, h, 11, hover ? 0xEE526F83 : 0xCC304454);
+        drawRounded(c, x + 1, y + 1, w - 2, h - 2, 10, hover ? 0xCC3C596D : 0xAA263B4C);
+        if (hover) drawRounded(c, x + 10, y + 2, w - 20, 1, 1, 0x887DEBFF);
         if (System.currentTimeMillis() - lastClickAt < 150 && inside(lastClickX, lastClickY, x, y, x + w, y + h)) {
             c.fill(x, y, x + w, y + h, 0x55FFFFFF);
         }
@@ -349,8 +346,8 @@ public final class VectorScreen extends Screen {
     }
 
     private void drawInput(DrawContext c, int x, int y, int w, int h, String value, boolean focused) {
-        c.fill(x, y, x + w, y + h, focused ? 0xFF526D80 : 0xFF304454);
-        c.fill(x, y, x + w, y + 1, focused ? 0xFF7BE0FF : 0xFF8198A8);
+        drawRounded(c, x, y, w, h, 9, focused ? 0xEE526D80 : 0xCC304454);
+        drawRounded(c, x + 8, y + 2, w - 16, 1, 1, focused ? 0x887BE0FF : 0x558198A8);
         c.drawText(textRenderer, Text.literal(value), x + 9, y + 9, 0xFFFFFFFF, false);
     }
 
