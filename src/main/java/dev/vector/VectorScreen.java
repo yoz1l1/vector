@@ -146,7 +146,32 @@ public final class VectorScreen extends Screen {
         }
     }
 
-    private void renderPrompt(DrawContext c, int x, int y, int accent) {\n        c.drawText(textRenderer, Text.literal("ПОВЕДЕНИЕ И ПРАВИЛА VECTOR"), x, y, 0xFF8BE0FF, false);\n        c.drawText(textRenderer, Text.literal("Добавь свои инструкции. Они будут передаваться модели вместе с базовыми правилами."), x, y + 17, 0xFFB8CCD9, false);\n        int boxY = y + 42;\n        drawRounded(c, x, boxY, 520, 232, 10, 0xAA0A151F);\n        drawRounded(c, x + 1, boxY + 1, 518, 230, 9, promptFocused ? 0xFF365F75 : 0xFF263D4D);\n        drawRounded(c, x + 2, boxY + 2, 516, 228, 8, 0xF20B1721);\n        String[] lines = promptDraft.split("\\n", -1);\n        int lineY = boxY + 10;\n        int maxLines = 18;\n        int start = Math.max(0, lines.length - maxLines);\n        for (int i = start; i < lines.length && lineY < boxY + 218; i++) {\n            for (var wrapped : textRenderer.wrapLines(Text.literal(lines[i]), 496)) {\n                if (lineY >= boxY + 218) break;\n                c.drawText(textRenderer, wrapped, x + 12, lineY, 0xFFE6F1F7, false);\n                lineY += 10;\n            }\n        }\n        if (promptFocused) c.fill(x + 12 + Math.min(496, textRenderer.getWidth(lines[lines.length - 1])), Math.min(lineY, boxY + 216), x + 13 + Math.min(496, textRenderer.getWidth(lines[lines.length - 1])), Math.min(lineY + 8, boxY + 224), 0xFF7DEBFF);\n        drawButton(c, x, boxY + 244, 170, 29, VectorClient.isPromptRecording() ? "ОСТАНОВИТЬ ЗАПИСЬ" : "🎙  ДИКТОВАТЬ ПРОМПТ", accent);\n        drawButton(c, x + 182, boxY + 244, 150, 29, "СОХРАНИТЬ", accent);\n        drawButton(c, x + 344, boxY + 244, 150, 29, "ОЧИСТИТЬ", accent);\n        c.drawText(textRenderer, Text.literal("Голос распознаётся локально через Vosk. Ctrl+V — вставить текст."), x, boxY + 284, 0xFF91A9B8, false);\n    }\n\n    private void renderOverview(DrawContext c, int x, int y, int accent) {
+    private void renderPrompt(DrawContext c, int x, int y, int accent) {
+        c.drawText(textRenderer, Text.literal("ПОВЕДЕНИЕ И ПРАВИЛА VECTOR"), x, y, 0xFF8BE0FF, false);
+        c.drawText(textRenderer, Text.literal("Добавь свои инструкции. Они будут передаваться модели вместе с базовыми правилами."), x, y + 17, 0xFFB8CCD9, false);
+        int boxY = y + 42;
+        drawRounded(c, x, boxY, 520, 232, 10, 0xAA0A151F);
+        drawRounded(c, x + 1, boxY + 1, 518, 230, 9, promptFocused ? 0xFF365F75 : 0xFF263D4D);
+        drawRounded(c, x + 2, boxY + 2, 516, 228, 8, 0xF20B1721);
+        String[] lines = promptDraft.split("\\n", -1);
+        int lineY = boxY + 10;
+        int maxLines = 18;
+        int start = Math.max(0, lines.length - maxLines);
+        for (int i = start; i < lines.length && lineY < boxY + 218; i++) {
+            for (var wrapped : textRenderer.wrapLines(Text.literal(lines[i]), 496)) {
+                if (lineY >= boxY + 218) break;
+                c.drawText(textRenderer, wrapped, x + 12, lineY, 0xFFE6F1F7, false);
+                lineY += 10;
+            }
+        }
+        drawButton(c, x, boxY + 244, 170, 29,
+                VectorClient.isPromptRecording() ? "ОСТАНОВИТЬ ЗАПИСЬ" : "МИКРОФОН · ДИКТОВКА", accent);
+        drawButton(c, x + 182, boxY + 244, 150, 29, "СОХРАНИТЬ", accent);
+        drawButton(c, x + 344, boxY + 244, 150, 29, "ОЧИСТИТЬ", accent);
+        c.drawText(textRenderer, Text.literal("Голос распознаётся локально через Vosk. Ctrl+V — вставить текст."), x, boxY + 284, 0xFF91A9B8, false);
+    }
+
+    private void renderOverview(DrawContext c, int x, int y, int accent) {
         int orbX = x + 120, orbY = y + 132;
         drawOrb(c, orbX, orbY, accent);
         int infoX = x + 270;
@@ -612,8 +637,43 @@ public final class VectorScreen extends Screen {
                 return true;
             }
         }
-        int x = panelX + 176, y = panelY + 66 + 29;
-        if (tab == Tab.PROMPT) {\n            int boxY = y + 42;\n            if (inside(mx, my, x, boxY, x + 520, boxY + 232)) { promptFocused = true; keyFocused = modelFocused = groqKeyFocused = geminiKeyFocused = false; return true; }\n            if (inside(mx, my, x, boxY + 244, x + 170, boxY + 273)) {\n                boolean started = VectorClient.togglePromptDictation(text -> {\n                    if (!promptDraft.isBlank() && !promptDraft.endsWith("\\n")) promptDraft += "\\n";\n                    promptDraft += text;\n                    if (promptDraft.length() > 12000) promptDraft = promptDraft.substring(promptDraft.length() - 12000);\n                    VectorConfig.customPrompt = promptDraft; VectorConfig.save();\n                });\n                playUiSound(); return true;\n            }\n            if (inside(mx, my, x + 182, boxY + 244, x + 332, boxY + 273)) { VectorConfig.customPrompt = promptDraft; VectorConfig.save(); promptFocused = false; playUiSound(); return true; }\n            if (inside(mx, my, x + 344, boxY + 244, x + 494, boxY + 273)) { promptDraft = ""; VectorConfig.customPrompt = ""; VectorConfig.save(); promptFocused = true; return true; }\n            promptFocused = false;\n            return true;\n        }\n        if (tab == Tab.VOICE) {
+        int x = panelX + 198, y = panelY + 66 + 29;
+        if (tab == Tab.PROMPT) {
+            int boxY = y + 42;
+            if (inside(mx, my, x, boxY, x + 520, boxY + 232)) {
+                promptFocused = true;
+                keyFocused = modelFocused = groqKeyFocused = geminiKeyFocused = false;
+                return true;
+            }
+            if (inside(mx, my, x, boxY + 244, x + 170, boxY + 273)) {
+                VectorClient.togglePromptDictation(text -> {
+                    if (!promptDraft.isBlank() && !promptDraft.endsWith("\\n")) promptDraft += "\\n";
+                    promptDraft += text;
+                    if (promptDraft.length() > 12000) promptDraft = promptDraft.substring(promptDraft.length() - 12000);
+                    VectorConfig.customPrompt = promptDraft;
+                    VectorConfig.save();
+                });
+                playUiSound();
+                return true;
+            }
+            if (inside(mx, my, x + 182, boxY + 244, x + 332, boxY + 273)) {
+                VectorConfig.customPrompt = promptDraft;
+                VectorConfig.save();
+                promptFocused = false;
+                playUiSound();
+                return true;
+            }
+            if (inside(mx, my, x + 344, boxY + 244, x + 494, boxY + 273)) {
+                promptDraft = "";
+                VectorConfig.customPrompt = "";
+                VectorConfig.save();
+                promptFocused = true;
+                return true;
+            }
+            promptFocused = false;
+            return true;
+        }
+        if (tab == Tab.VOICE) {
             int rightX = x + 280;
             if (inside(mx, my, x, y + 76, x + 260, y + 104)) {
                 VectorConfig.voiceEnabled = !VectorConfig.voiceEnabled;
