@@ -383,7 +383,7 @@ public final class GameAgent {
                 exactSlot = i;
                 break;
             }
-            if (wanted.length() >= 3 && (display.contains(wanted) || wanted.contains(display))) {
+            if (wanted.length() >= 3 && display.contains(wanted)) {
                 partialSlot = i;
                 partialMatches++;
             }
