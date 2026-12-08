@@ -19,7 +19,7 @@ public final class VectorConfig {
     public static String language = "ru";
     public static String assistantName = "V.E.C.T.O.R.";
     /** master, mistress, or neutral */
-    public static String addressStyle = "neutral";
+    public static String voiceGender = "male";
     public static int backgroundColor = 0x182535;
     public static int accentColor = 0x55D8FF;
     public static int outlineColor = 0x527A91;
@@ -34,7 +34,12 @@ public final class VectorConfig {
     public static String voiceStartSound = "chime";
     public static boolean aiEnabled = false;
     public static String aiProvider = "groq";
-    public static String aiApiKey = "";
+    public static String aiApiKey = ""; // legacy migration only
+    public static String groqApiKey = "";
+    public static String geminiApiKey = "";
+    public static String groqModel = "openai/gpt-oss-120b";
+    public static String geminiModel = "gemini-2.5-flash";
+    public static boolean aiAutoFallback = true;
     public static String aiModel = "openai/gpt-oss-120b";
 
     private VectorConfig() {}
@@ -53,7 +58,7 @@ public final class VectorConfig {
             notifications = getBoolean(json, "notifications", true);
             language = getString(json, "language", "ru");
             assistantName = getString(json, "assistantName", "V.E.C.T.O.R.");
-            addressStyle = getString(json, "addressStyle", "neutral");
+            voiceGender = getString(json, "voiceGender", "male");
             backgroundColor = getInt(json, "backgroundColor", 0x182535);
             accentColor = getInt(json, "accentColor", 0x55D8FF);
             outlineColor = getInt(json, "outlineColor", 0x527A91);
@@ -67,6 +72,13 @@ public final class VectorConfig {
             aiEnabled = getBoolean(json, "aiEnabled", false);
             aiProvider = getString(json, "aiProvider", "groq");
             aiApiKey = getString(json, "aiApiKey", "");
+            groqApiKey = getString(json, "groqApiKey", "");
+            geminiApiKey = getString(json, "geminiApiKey", "");
+            if (groqApiKey.isBlank() && "groq".equalsIgnoreCase(aiProvider)) groqApiKey = aiApiKey;
+            if (geminiApiKey.isBlank() && "gemini".equalsIgnoreCase(aiProvider)) geminiApiKey = aiApiKey;
+            groqModel = getString(json, "groqModel", "openai/gpt-oss-120b");
+            geminiModel = getString(json, "geminiModel", "gemini-2.5-flash");
+            aiAutoFallback = getBoolean(json, "aiAutoFallback", true);
             aiModel = getString(json, "aiModel", "openai/gpt-oss-120b");
         } catch (Exception exception) {
             System.err.println("[VECTOR] Не удалось прочитать config.json: " + exception.getMessage());
@@ -81,7 +93,7 @@ public final class VectorConfig {
         json.addProperty("notifications", notifications);
         json.addProperty("language", language);
         json.addProperty("assistantName", assistantName);
-        json.addProperty("addressStyle", addressStyle);
+        json.addProperty("voiceGender", voiceGender);
         json.addProperty("backgroundColor", backgroundColor);
         json.addProperty("accentColor", accentColor);
         json.addProperty("outlineColor", outlineColor);
@@ -95,6 +107,11 @@ public final class VectorConfig {
         json.addProperty("aiEnabled", aiEnabled);
         json.addProperty("aiProvider", aiProvider);
         json.addProperty("aiApiKey", aiApiKey);
+        json.addProperty("groqApiKey", groqApiKey);
+        json.addProperty("geminiApiKey", geminiApiKey);
+        json.addProperty("groqModel", groqModel);
+        json.addProperty("geminiModel", geminiModel);
+        json.addProperty("aiAutoFallback", aiAutoFallback);
         json.addProperty("aiModel", aiModel);
         try {
             Files.createDirectories(file.getParent());
