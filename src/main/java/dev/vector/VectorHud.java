@@ -32,12 +32,12 @@ public final class VectorHud {
     }
 
     public static void setStreamingResponse(String value) {
-        response = value == null ? "" : value;
+        response = VectorConfig.ttsEnabled ? "" : (value == null ? "" : value);
         visibleUntil = Long.MAX_VALUE;
     }
 
     public static void setResponse(String value) {
-        response = value == null ? "" : value;
+        response = VectorConfig.ttsEnabled ? "" : (value == null ? "" : value);
         if (shownAt == 0L) shownAt = System.currentTimeMillis();
         long token = ++responseToken;
         visibleUntil = VectorConfig.ttsEnabled ? Long.MAX_VALUE : System.currentTimeMillis() + 5000L;
