@@ -195,30 +195,30 @@ public final class VectorScreen extends Screen {
     }
     private void renderVoice(DrawContext c, int x, int y, int accent) {
         int rightX = x + 280;
-        c.drawText(textRenderer, Text.literal("ВХОДЯЩИЙ ГОЛОС"), x, y, 0xFF8BE0FF, false);
-        drawLine(c, "МИКРОФОН", VectorConfig.voiceEnabled ? "АКТИВЕН" : "ОТКЛЮЧЁН", x, y + 27);
-        drawLine(c, "РАСПОЗНАВАНИЕ", "VOSK / LOCAL", x, y + 51);
-        drawButton(c, x, y + 76, 260, 28,
+        c.drawText(textRenderer, Text.literal("ВХОДЯЩИЙ ГОЛОС"), x, 260, y, 0xFF8BE0FF, false);
+        drawColumnLine(c, "МИКРОФОН", VectorConfig.voiceEnabled ? "АКТИВЕН" : "ОТКЛЮЧЁН", x, 260, y + 27);
+        drawColumnLine(c, "РАСПОЗНАВАНИЕ", "VOSK / LOCAL", x, 260, y + 51);
+        drawButton(c, x, 260, y + 76, 260, 28,
                 VectorConfig.voiceEnabled ? "ОТКЛЮЧИТЬ МИКРОФОН" : "ВКЛЮЧИТЬ МИКРОФОН", accent);
-        drawButton(c, x, y + 112, 124, 28,
+        drawButton(c, x, 260, y + 112, 124, 28,
                 bindingAction != null && bindingAction.equals("ptt") ? "НАЖМИ КЛАВИШУ..." : "БИНД ЗАПИСИ", accent);
         drawButton(c, x + 136, y + 112, 124, 28,
                 bindingAction != null && bindingAction.equals("menu") ? "НАЖМИ КЛАВИШУ..." : "БИНД МЕНЮ", accent);
-        drawLine(c, "КЛАВИША ЗАПИСИ", keyName(VectorConfig.pushToTalkKey) + " / HOLD", x, y + 154);
-        drawLine(c, "КЛАВИША МЕНЮ", keyName(VectorConfig.menuKey), x, y + 177);
+        drawColumnLine(c, "КЛАВИША ЗАПИСИ", keyName(VectorConfig.pushToTalkKey) + " / HOLD", x, 260, y + 154);
+        drawColumnLine(c, "КЛАВИША МЕНЮ", keyName(VectorConfig.menuKey), x, 260, y + 177);
 
         c.fill(rightX - 14, y - 2, rightX - 13, y + 248, 0x66527A91);
-        c.drawText(textRenderer, Text.literal("ЛОКАЛЬНАЯ ОЗВУЧКА"), rightX, y, 0xFF8BE0FF, false);
-        drawLine(c, "ДВИЖОК", "PIPER TTS", rightX, y + 27);
-        drawLine(c, "ГОЛОС", "ИРИНА · РУССКИЙ", rightX, y + 51);
-        drawButton(c, rightX, y + 76, 270, 28, "УСТАНОВИТЬ / ПРОВЕРИТЬ PIPER", accent);
-        drawButton(c, rightX, y + 112, 270, 28,
+        c.drawText(textRenderer, Text.literal("ЛОКАЛЬНАЯ ОЗВУЧКА"), rightX, 270, y, 0xFF8BE0FF, false);
+        drawColumnLine(c, "ДВИЖОК", "PIPER TTS", rightX, 270, y + 27);
+        drawColumnLine(c, "ГОЛОС", "ИРИНА · РУССКИЙ", rightX, 270, y + 51);
+        drawButton(c, rightX, 270, y + 76, 270, 28, "УСТАНОВИТЬ / ПРОВЕРИТЬ PIPER", accent);
+        drawButton(c, rightX, 270, y + 112, 270, 28,
                 VectorConfig.ttsEnabled ? "ОЗВУЧКА: ВКЛЮЧЕНА" : "ОЗВУЧКА: ВЫКЛЮЧЕНА", accent);
-        drawButton(c, rightX, y + 148, 270, 28, "ТЕСТ ГОЛОСА", accent);
-        drawSlider(c, rightX, y + 190, 270, "ГРОМКОСТЬ ОЗВУЧКИ", VectorConfig.ttsVolume);
+        drawButton(c, rightX, 270, y + 148, 270, 28, "ТЕСТ ГОЛОСА", accent);
+        drawSlider(c, rightX, 270, y + 190, 270, "ГРОМКОСТЬ ОЗВУЧКИ", VectorConfig.ttsVolume);
         String status = VoiceOutput.getLastError();
         if (status.length() > 39) status = status.substring(0, 39) + "…";
-        c.drawText(textRenderer, Text.literal(status), rightX, y + 226,
+        c.drawText(textRenderer, Text.literal(status), rightX, 270, y + 226,
                 status.contains("ГОТОВ") ? 0xFF8BF0BD : 0xFFFFC58B, false);
     }
     private void renderAI(DrawContext c, int x, int y, int accent) {
@@ -366,6 +366,12 @@ public final class VectorScreen extends Screen {
         c.drawText(textRenderer, Text.literal(state), panelX + panelWidth - 30 - w, moduleY + 10,
                 ready ? 0xFF8BF0BD : 0xFFE2C58A, false);
         moduleY += 38;
+    }
+
+    private void drawColumnLine(DrawContext c, String label, String value, int x, int columnWidth, int y) {
+        c.drawText(textRenderer, Text.literal(label), x, y, 0xFFD0DFE9, false);
+        int valueWidth = textRenderer.getWidth(value);
+        c.drawText(textRenderer, Text.literal(value), x + columnWidth - valueWidth, y, 0xFF8BE0FF, false);
     }
 
     private void drawLine(DrawContext c, String label, String value, int x, int y) {
