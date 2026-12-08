@@ -158,20 +158,75 @@ public final class GameAgent {
                 client.interactionManager.clickSlot(client.player.currentScreenHandler.syncId, screenSlot,
                         client.player.getInventory().selectedSlot, SlotActionType.SWAP, client.player);
             } else if ("quick_move".equals(type)) {
-                if (client.player.currentScreenHandler == client.player.playerScreenHandler)
-                    throw new IllegalArgumentException("Сначала самостоятельно открой контейнер.");
-                int screenSlot = action.has("screen_slot") ? action.get("screen_slot").getAsInt() : -1;
-                if (screenSlot < 0 || screenSlot >= client.player.currentScreenHandler.slots.size())
-                    throw new IllegalArgumentException("Индекс слота интерфейса вне диапазона.");
-                Slot candidate = client.player.currentScreenHandler.slots.get(screenSlot);
-                if (candidate.getStack().isEmpty()) throw new IllegalArgumentException("Слот пуст.");
-                client.interactionManager.clickSlot(client.player.currentScreenHandler.syncId,
-                        screenSlot, 0, SlotActionType.QUICK_MOVE, client.player);
+                requireOpenContainer(client);
+                int screenSlot = requireScreenSlot(client, action.get("screen_slot").getAsInt());
+                if (client.player.currentScreenHandler.slots.get(screenSlot).getStack().isEmpty())
+                    throw new IllegalArgumentException("Слот пуст.");
+                click(client, screenSlot, 0, SlotActionType.QUICK_MOVE);
+            } else if ("move_stack".equals(type)) {
+                requireOpenContainer(client);
+                int from = requireScreenSlot(client, action.get("from_screen_slot").getAsInt());
+                int to = requireScreenSlot(client, action.get("to_screen_slot").getAsInt());
+                if (from == to) throw new IllegalArgumentException("Исходный и целевой слоты совпадают.");
+                if (client.player.currentScreenHandler.slots.get(from).getStack().isEmpty())
+                    throw new IllegalArgumentException("Исходный слот пуст.");
+                click(client, from, 0, SlotActionType.PICKUP);
+                click(client, to, 0, SlotActionType.PICKUP);
+                if (!client.player.currentScreenHandler.getCursorStack().isEmpty())
+                    click(client, from, 0, SlotActionType.PICKUP);
+            } else if ("drop_item".equals(type)) {
+                String requestedName = action.get("item_name").getAsString().trim();
+                if (requestedName.isEmpty()) throw new IllegalArgumentException("Не указано название предмета.");
+                String scope = action.has("scope") ? action.get("scope").getAsString() : "inventory";
+                boolean wholeStack = action.has("whole_stack") && action.get("whole_stack").getAsBoolean();
+                int dropped = dropNamedItems(client, requestedName, scope, wholeStack);
+                if (dropped == 0) throw new IllegalArgumentException("Предмет с таким точным названием не найден в выбранной области.");
             } else {
                 throw new IllegalArgumentException("Действие запрещено: " + type);
             }
         }
         VectorHud.setResponse(message);
+    }
+
+
+    private static void requireOpenContainer(MinecraftClient client) {
+        if (client.player.currentScreenHandler == client.player.playerScreenHandler)
+            throw new IllegalArgumentException("Сначала самостоятельно открой контейнер.");
+    }
+
+    private static int requireScreenSlot(MinecraftClient client, int index) {
+        if (index < 0 || index >= client.player.currentScreenHandler.slots.size())
+            throw new IllegalArgumentException("Индекс слота интерфейса вне диапазона.");
+        return index;
+    }
+
+    private static void click(MinecraftClient client, int slot, int button, SlotActionType type) {
+        client.interactionManager.clickSlot(client.player.currentScreenHandler.syncId,
+                slot, button, type, client.player);
+    }
+
+    private static int dropNamedItems(MinecraftClient client, String requestedName,
+                                      String scope, boolean wholeStack) {
+        boolean includeInventory = "inventory".equals(scope) || "both".equals(scope);
+        boolean includeContainer = "open_container".equals(scope) || "both".equals(scope);
+        if (!includeInventory && !includeContainer)
+            throw new IllegalArgumentException("Недопустимая область выброса.");
+        if (includeContainer) requireOpenContainer(client);
+        String wanted = requestedName.toLowerCase(java.util.Locale.ROOT);
+        int dropped = 0;
+        for (int i = 0; i < client.player.currentScreenHandler.slots.size(); i++) {
+            Slot slot = client.player.currentScreenHandler.slots.get(i);
+            boolean playerSlot = slot.inventory == client.player.getInventory();
+            if ((playerSlot && !includeInventory) || (!playerSlot && !includeContainer)) continue;
+            ItemStack stack = slot.getStack();
+            if (stack.isEmpty()) continue;
+            String display = stack.getName().getString().toLowerCase(java.util.Locale.ROOT);
+            String id = Registries.ITEM.getId(stack.getItem()).toString().toLowerCase(java.util.Locale.ROOT);
+            if (!wanted.equals(display) && !wanted.equals(id)) continue;
+            click(client, i, wholeStack ? 1 : 0, SlotActionType.THROW);
+            dropped++;
+        }
+        return dropped;
     }
 
     public static void tick(MinecraftClient client) {
