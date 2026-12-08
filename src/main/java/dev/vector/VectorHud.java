@@ -19,6 +19,7 @@ public final class VectorHud {
     private static volatile long visibleUntil;
     private static volatile long shownAt;
     private static volatile String providerNotice = "";
+    private static volatile long responseToken;
 
     private VectorHud() {}
 
@@ -33,10 +34,20 @@ public final class VectorHud {
     public static void setResponse(String value) {
         response = value == null ? "" : value;
         if (shownAt == 0L) shownAt = System.currentTimeMillis();
+        long token = ++responseToken;
         visibleUntil = System.currentTimeMillis() + 5000L;
         if (!response.isBlank() && !response.startsWith("Анализирую")) {
             if (VectorConfig.voiceSounds) playVoiceSound();
-            if (VectorConfig.ttsEnabled) VoiceOutput.speak(response);
+            if (VectorConfig.ttsEnabled) {
+                VoiceOutput.speak(response, () -> {
+                    if (responseToken == token) {
+                        request = "";
+                        response = "";
+                        visibleUntil = 0L;
+                        shownAt = 0L;
+                    }
+                });
+            }
         }
     }
 
@@ -69,6 +80,7 @@ public final class VectorHud {
     public static void setProviderNotice(String value) { providerNotice = value == null ? "" : value; }
 
     public static void clear() {
+        responseToken++;
         request = "";
         response = "";
         shownAt = 0L;
