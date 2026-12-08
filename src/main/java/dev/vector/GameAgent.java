@@ -37,8 +37,9 @@ public final class GameAgent {
         VectorHud.setRequest(request);
         VectorHud.setResponse("Анализирую запрос и инвентарь...");
         String context = "ПОЛ ИГРОКА: " + ("female".equalsIgnoreCase(VectorConfig.voiceGender) ? "женский" : "мужской") + "\nЗАПРОС ИГРОКА: " + request + "\n\n" + inventorySnapshot(client)
-                + "\n\nОпредели: это обычный разговор или разрешённое действие с инвентарём. "
-                + "Если разговор — ответь в режиме chat. Если действие — выполни только допустимое действие.";
+                + "\n\nОпредели: это обычный разговор, разрешённое действие с инвентарём или изменение доступной игровой настройки. "
+                + "Для разговора используй mode=chat, для инвентаря mode=inventory, для настроек mode=settings. "
+                + "Выполняй только действия из разрешённого списка системной инструкции.";
         AIService.ask(context,
                 answer -> MinecraftClient.getInstance().execute(() -> {
                     waiting = false;
