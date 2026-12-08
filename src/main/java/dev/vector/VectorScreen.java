@@ -512,7 +512,7 @@ public final class VectorScreen extends Screen {
                 return true;
             }
         }
-        int x = panelX + 186, y = panelY + 66 + 29;
+        int x = panelX + 176, y = panelY + 66 + 29;
         if (tab == Tab.VOICE) {
             if (inside(mx,my,x,y+105,x+300,y+131)) { VectorConfig.voiceEnabled=!VectorConfig.voiceEnabled; VectorConfig.save(); playUiSound(); return true; }
             if (inside(mx,my,x,y+139,x+145,y+165)) { bindingAction="ptt"; return true; }
@@ -524,7 +524,7 @@ public final class VectorScreen extends Screen {
                 VectorConfig.save(); playUiSound(); return true;
             }
             String[] googleVoices = {"ru-RU-Wavenet-A","ru-RU-Wavenet-B","ru-RU-Wavenet-C","ru-RU-Wavenet-D"};
-            int[] voiceYs = {229,229,261,261};
+            int[] voiceYs = {211,211,243,243};
             int[] voiceXs = {0,155,0,155};
             for (int i=0;i<googleVoices.length;i++) {
                 if (inside(mx,my,x+voiceXs[i],y+voiceYs[i],x+voiceXs[i]+145,y+voiceYs[i]+26)) {
@@ -533,8 +533,8 @@ public final class VectorScreen extends Screen {
                     return true;
                 }
             }
-            if (inside(mx,my,x,y+275,x+300,y+315)) { sliderTarget="tts"; setSliderValue(mx); VectorConfig.save(); return true; }
-            if (inside(mx,my,x,y+316,x+190,y+359)) { ttsKeyFocused=true; keyFocused=modelFocused=false; return true; }
+            if (inside(mx,my,x,y+275,x+300,y+299)) { sliderTarget="tts"; setSliderValue(mx); VectorConfig.save(); return true; }
+            if (inside(mx,my,x,y+316,x+190,y+341)) { keyDraft=""; ttsKeyFocused=true; keyFocused=modelFocused=false; return true; }
             if (inside(mx,my,x+198,y+316,x+300,y+359)) {
                 if (!keyDraft.isBlank()) VectorConfig.googleTtsApiKey=keyDraft.trim();
                 keyDraft=""; ttsKeyFocused=false; VectorConfig.save(); VoiceOutput.refreshVoices(); playUiSound(); return true;
