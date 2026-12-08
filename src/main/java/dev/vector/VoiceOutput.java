@@ -95,7 +95,7 @@ public final class VoiceOutput {
         }
         Thread worker = new Thread(() -> {
             try {
-                ensureInstalled();
+                ensureInstalled(selectedVoice(VectorConfig.ttsVoice));
                 lastError = "PIPER ГОТОВ · ЛОКАЛЬНО";
             } catch (Exception e) {
                 lastError = "Piper: " + safeMessage(e);
