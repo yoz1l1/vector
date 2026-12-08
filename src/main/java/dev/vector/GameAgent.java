@@ -23,7 +23,7 @@ public final class GameAgent {
         waiting = true;
         VectorHud.setRequest(request);
         VectorHud.setResponse("Анализирую запрос и инвентарь...");
-        String context = "ЗАПРОС ИГРОКА: " + request + "\n\n" + inventorySnapshot(client)
+        String context = "ОБРАЩЕНИЕ: " + ("master".equals(VectorConfig.addressStyle) ? "господин" : "mistress".equals(VectorConfig.addressStyle) ? "госпожа" : "нейтральное") + "\nЗАПРОС ИГРОКА: " + request + "\n\n" + inventorySnapshot(client)
                 + "\n\nОпредели: это обычный разговор или разрешённое действие с инвентарём. "
                 + "Если разговор — ответь в режиме chat. Если действие — выполни только допустимое действие.";
         AIService.ask(context,
@@ -55,10 +55,10 @@ public final class GameAgent {
         if (client.player.currentScreenHandler != client.player.playerScreenHandler) {
             out.append("\nОТКРЫТЫЙ ЭКРАН КОНТЕЙНЕРА (только просмотр, игрок открыл его сам):\n");
             int containerSlot = 0;
-            for (Slot slot : client.player.currentScreenHandler.slots) {
+            for (int screenIndex = 0; screenIndex < client.player.currentScreenHandler.slots.size(); screenIndex++) {\n                Slot slot = client.player.currentScreenHandler.slots.get(screenIndex);
                 if (slot.inventory == client.player.getInventory()) continue;
                 ItemStack stack = slot.getStack();
-                if (!stack.isEmpty()) appendStack(out, stack, "container_slot=" + containerSlot, true);
+                if (!stack.isEmpty()) appendStack(out, stack, "container_slot=" + containerSlot + "; screen_slot=" + screenIndex, true);
                 containerSlot++;
             }
             if (containerSlot == 0) out.append("Внешние слоты контейнера не обнаружены.\n");
