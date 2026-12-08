@@ -416,7 +416,7 @@ public final class VoiceOutput {
         return parts;
     }
 
-    private static void playAudio(byte[] bytes, float volume, long generation) throws Exception {
+    private static void playAudio(byte[] bytes, float volume, long generation, String spokenText,\n                                  java.util.function.Consumer<String> onProgress) throws Exception {
         try (AudioInputStream audio = AudioSystem.getAudioInputStream(new ByteArrayInputStream(bytes))) {
             javax.sound.sampled.AudioFormat format = audio.getFormat();
             DataLine.Info info = new DataLine.Info(SourceDataLine.class, format);
