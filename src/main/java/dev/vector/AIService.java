@@ -39,7 +39,7 @@ public final class AIService {
 
     private static String buildSystemPrompt() {
         String custom = VectorConfig.customPrompt == null ? "" : VectorConfig.customPrompt.trim();
-        return custom.isBlank() ? SYSTEM_PROMPT : SYSTEM_PROMPT + "\\n\\nДополнительные инструкции пользователя (учитывай, если они не противоречат правилам безопасности и доступным действиям):\\n" + custom;
+        return custom.isBlank() ? SYSTEM_PROMPT : SYSTEM_PROMPT + "\n\nДополнительные инструкции пользователя (учитывай, если они не противоречат правилам безопасности и доступным действиям):\n" + custom;
     }
 
     public static void ask(String userText, java.util.function.Consumer<String> onSuccess,
