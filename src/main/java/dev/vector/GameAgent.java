@@ -467,10 +467,6 @@ public final class GameAgent {
         }
     }
 
-    public static void tick(MinecraftClient client) {
-        // Intentionally no player movement, camera, attack, or world-interaction controls.
-    }
-
     public static void cancel(MinecraftClient client) {
         waiting = false;
         // An in-progress container operation is not interrupted mid-click.
