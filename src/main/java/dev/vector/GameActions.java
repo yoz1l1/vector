@@ -31,7 +31,7 @@ public final class GameActions {
 
         // Normalize natural variations and small speech-recognition errors, but only
         // resolve to this fixed allow-list; arbitrary slash commands remain blocked.
-        String serverCommand = resolveServerMenuCommand(normalized);
+        String serverCommand = resolveServerMenuCommand(command);
         if (serverCommand != null) {
             client.player.networkHandler.sendChatCommand(serverCommand);
             feedback(client, switch (serverCommand) {
