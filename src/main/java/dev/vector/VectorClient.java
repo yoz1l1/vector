@@ -20,6 +20,24 @@ public final class VectorClient implements ClientModInitializer {
     private static boolean recording;
     private VoiceInput voiceInput;
 
+    public static void rebindPushToTalk(int keyCode) {
+        VectorConfig.pushToTalkKey = keyCode;
+        if (pushToTalkKey != null) {
+            pushToTalkKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(keyCode));
+            KeyBinding.updateKeysByCode();
+        }
+        VectorConfig.save();
+    }
+
+    public static void rebindMenu(int keyCode) {
+        VectorConfig.menuKey = keyCode;
+        if (menuKey != null) {
+            menuKey.setBoundKey(InputUtil.Type.KEYSYM.createFromCode(keyCode));
+            KeyBinding.updateKeysByCode();
+        }
+        VectorConfig.save();
+    }
+
     @Override
     public void onInitializeClient() {
         VectorConfig.load(FabricLoader.getInstance().getConfigDir());
@@ -27,13 +45,13 @@ public final class VectorClient implements ClientModInitializer {
         pushToTalkKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.vector.push_to_talk",
                 InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_V,
+                VectorConfig.pushToTalkKey,
                 "category.vector"
         ));
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.vector.open_menu",
                 InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_J,
+                VectorConfig.menuKey,
                 "category.vector"
         ));
 
@@ -79,21 +97,28 @@ public final class VectorClient implements ClientModInitializer {
             VectorHud.render(drawContext);
             if (recording && VectorConfig.showHud) {
                 long now = System.currentTimeMillis();
-                String label = "V.E.C.T.O.R.  /  ЗАПИСЬ ГОЛОСА";
-                int x = 10, y = 10;
-                int width = MinecraftClient.getInstance().textRenderer.getWidth(label) + 42;
-                int pulse = (int)(95 + 65 * (0.5 + 0.5 * Math.sin(now / 170.0)));
-                drawContext.fill(x - 1, y - 1, x + width + 1, y + 23, 0xFF274A60);
-                drawContext.fill(x, y, x + width, y + 22, 0xE5101F2D);
-                drawContext.fill(x, y, x + 3, y + 22, (pulse << 24) | 0x00FF6B8A);
-                drawContext.fill(x + 10, y + 7, x + 14, y + 11, 0xFFFF6B8A);
+                String keyName = org.lwjgl.glfw.GLFW.glfwGetKeyName(VectorConfig.pushToTalkKey, 0);
+                String label = "REC  •  " + (keyName == null ? "KEY" : keyName.toUpperCase(java.util.Locale.ROOT));
+                int width = MinecraftClient.getInstance().textRenderer.getWidth(label) + 24;
+                int x = (drawContext.getScaledWindowWidth() - width) / 2, y = 8;
+                int pulse = (int)(145 + 70 * (0.5 + 0.5 * Math.sin(now / 170.0)));
+                drawRounded(drawContext, x, y, width, 18, 0xD914202C);
+                drawRounded(drawContext, x, y, width, 2, (pulse << 24) | 0x00FF6B8A);
+                drawContext.fill(x + 8, y + 7, x + 12, y + 11, 0xFFFF6B8A);
                 drawContext.drawText(MinecraftClient.getInstance().textRenderer,
-                        Text.literal(label), x + 20, y + 7, 0xFFFFFFFF, false);
-                for (int i = 0; i < 5; i++) {
-                    int bar = 3 + (int)(Math.abs(Math.sin(now / 110.0 + i * 0.9)) * 8);
-                    drawContext.fill(x + width - 18 + i * 3, y + 18 - bar, x + width - 16 + i * 3, y + 18, 0xFF70DFFF);
-                }
+                        Text.literal(label), x + 17, y + 5, 0xFFEAF4FA, false);
             }
         });
+    }
+
+    private static void drawRounded(net.minecraft.client.gui.DrawContext context, int x, int y,
+                                    int width, int height, int color) {
+        int radius = Math.min(7, height / 2);
+        context.fill(x + radius, y, x + width - radius, y + height, color);
+        for (int row = 0; row < radius; row++) {
+            int inset = radius - 1 - (int)Math.floor(Math.sqrt(radius * radius - (radius - row - 0.5) * (radius - row - 0.5)));
+            context.fill(x + inset, y + row, x + width - inset, y + row + 1, color);
+            context.fill(x + inset, y + height - row - 1, x + width - inset, y + height - row, color);
+        }
     }
 }
