@@ -97,44 +97,52 @@ public final class VectorHud {
             return;
         }
 
-        int screenWidth = context.getScaledWindowWidth();
-        int screenHeight = context.getScaledWindowHeight();
-        int maxWidth = Math.min(460, screenWidth - 24);
-        if (maxWidth < 160) return;
-        int innerWidth = maxWidth - 22;
+        int sw = context.getScaledWindowWidth();
+        int sh = context.getScaledWindowHeight();
+        int panelWidth = Math.min(318, sw - 20);
+        if (panelWidth < 150) return;
+        int textWidth = panelWidth - 24;
+        List<net.minecraft.text.OrderedText> req = request.isBlank()
+                ? new ArrayList<>() : client.textRenderer.wrapLines(Text.literal(request), textWidth);
+        List<net.minecraft.text.OrderedText> res = response.isBlank()
+                ? new ArrayList<>() : client.textRenderer.wrapLines(Text.literal(response), textWidth);
 
-        List<net.minecraft.text.OrderedText> requestLines = request.isBlank()
-                ? new ArrayList<>() : client.textRenderer.wrapLines(Text.literal("Вы: " + request), innerWidth);
-        List<net.minecraft.text.OrderedText> responseLines = response.isBlank()
-                ? new ArrayList<>() : client.textRenderer.wrapLines(Text.literal("V.E.C.T.O.R.: " + response), innerWidth);
-        int lineHeight = 11;
-        int maxPanelHeight = Math.max(42, Math.min(150, screenHeight - 28));
-        int maxLines = Math.max(1, (maxPanelHeight - 30) / lineHeight);
-        int totalLines = requestLines.size() + responseLines.size();
-        int visibleLines = Math.min(totalLines, maxLines);
-        int skipped = Math.max(0, totalLines - maxLines);
-        int panelHeight = visibleLines * lineHeight + 28;
-        int x = (screenWidth - maxWidth) / 2;
-        int y = Math.max(8, screenHeight - panelHeight - 54);
-        float fade = MathHelper.clamp((visibleUntil - now) / 650.0f, 0.0f, 1.0f);
-        int alpha = MathHelper.clamp((int) (229 * fade), 0, 229);
-        int bg = (alpha << 24) | 0x001A2633;
-        int accent = (MathHelper.clamp((int) (255 * fade), 0, 255) << 24) | 0x0055D8FF;
-        int primary = (MathHelper.clamp((int) (255 * fade), 0, 255) << 24) | 0x00FFFFFF;
-        int secondary = (MathHelper.clamp((int) (210 * fade), 0, 255) << 24) | 0x00CAD7E2;
-        context.fill(x, y, x + maxWidth, y + panelHeight, bg);
-        context.fill(x, y, x + maxWidth, y + 2, accent);
-        context.drawText(client.textRenderer, Text.literal(providerNotice.isBlank() ? "V.E.C.T.O.R.  /  ИИ-ПОМОЩНИК" : providerNotice), x + 10, y + 7, accent, false);
-        int drawY = y + 20;
-        int requestSkip = Math.min(skipped, requestLines.size());
-        for (int i = requestSkip; i < requestLines.size() && drawY < y + panelHeight - 4; i++) {
-            context.drawText(client.textRenderer, requestLines.get(i), x + 10, drawY, secondary, false);
-            drawY += lineHeight;
+        int maxTextLines = 4;
+        int total = req.size() + res.size();
+        int shown = Math.min(total, maxTextLines);
+        int lineHeight = 10;
+        int panelHeight = 27 + shown * lineHeight;
+        int x = sw - panelWidth - 12;
+        int y = Math.max(8, sh - panelHeight - 54);
+        float fade = MathHelper.clamp((visibleUntil - now) / 550.0f, 0.0f, 1.0f);
+        int a = MathHelper.clamp((int)(232 * fade), 0, 232);
+        int edge = MathHelper.clamp((int)(245 * fade), 0, 245);
+        int text = MathHelper.clamp((int)(255 * fade), 0, 255);
+
+        context.fill(x - 1, y - 1, x + panelWidth + 1, y + panelHeight + 1, (edge << 24) | 0x0038BFE8);
+        context.fill(x, y, x + panelWidth, y + panelHeight, (a << 24) | 0x000B1420);
+        context.fill(x + 1, y + 1, x + panelWidth - 1, y + 2, (edge << 24) | 0x0075E6FF);
+        context.fill(x + 7, y + 7, x + 9, y + panelHeight - 7, (edge << 24) | 0x0038CFFF);
+
+        context.drawText(client.textRenderer, Text.literal("V E C T O R"), x + 15, y + 6,
+                (text << 24) | 0x007DEBFF, true);
+        context.drawText(client.textRenderer, Text.literal("VOICE LINK  /  ACTIVE"), x + panelWidth - 112, y + 7,
+                (Math.min(text, 175) << 24) | 0x008DA7B8, false);
+
+        int skip = Math.max(0, total - maxTextLines);
+        int lineY = y + 19;
+        int reqSkip = Math.min(skip, req.size());
+        for (int i = reqSkip; i < req.size() && lineY < y + panelHeight - 3; i++) {
+            context.drawText(client.textRenderer, req.get(i), x + 15, lineY,
+                    (Math.min(text, 165) << 24) | 0x00AFC2D1, false);
+            lineY += lineHeight;
         }
-        int responseSkip = Math.max(0, skipped - requestLines.size());
-        for (int i = responseSkip; i < responseLines.size() && drawY < y + panelHeight - 4; i++) {
-            context.drawText(client.textRenderer, responseLines.get(i), x + 10, drawY, primary, false);
-            drawY += lineHeight;
+        int resSkip = Math.max(0, skip - req.size());
+        for (int i = resSkip; i < res.size() && lineY < y + panelHeight - 3; i++) {
+            context.drawText(client.textRenderer, res.get(i), x + 15, lineY,
+                    (text << 24) | 0x00F2FAFF, false);
+            lineY += lineHeight;
         }
     }
+}
 }
