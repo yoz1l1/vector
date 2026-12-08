@@ -24,6 +24,12 @@ import net.minecraft.util.Identifier;
 public final class GameAgent {
     private static boolean waiting;
     private static PendingShulkerTransfer pendingShulker;
+    private static PendingBagTransfer pendingBag;
+
+    private static final class PendingBagTransfer {
+        final String itemName; final int targetSlot; final boolean toHand; int ticks;
+        PendingBagTransfer(String itemName, int targetSlot, boolean toHand) { this.itemName=itemName; this.targetSlot=targetSlot; this.toHand=toHand; }
+    }
 
     private static final class PendingShulkerTransfer {
         final BlockPos pos;
@@ -52,7 +58,7 @@ public final class GameAgent {
         waiting = true;
         VectorHud.setRequest(request);
         VectorHud.setResponse("Анализирую запрос и инвентарь...");
-        String context = "ОБРАЩЕНИЕ: " + ("master".equals(VectorConfig.addressStyle) ? "господин" : "mistress".equals(VectorConfig.addressStyle) ? "госпожа" : "нейтральное") + "\nЗАПРОС ИГРОКА: " + request + "\n\n" + inventorySnapshot(client)
+        String context = "ПОЛ ИГРОКА: " + ("female".equalsIgnoreCase(VectorConfig.voiceGender) ? "женский" : "мужской") + "\nЗАПРОС ИГРОКА: " + request + "\n\n" + inventorySnapshot(client)
                 + "\n\nОпредели: это обычный разговор или разрешённое действие с инвентарём. "
                 + "Если разговор — ответь в режиме chat. Если действие — выполни только допустимое действие.";
         AIService.ask(context,
@@ -112,10 +118,16 @@ public final class GameAgent {
                 .append("; enchanted=").append(stack.hasEnchantments());
         if (stack.hasCustomName()) out.append("; custom_name=true");
         out.append('\n');
-        if (inspectNested && stack.hasNbt()) {
+        if (stack.hasNbt()) {
             NbtCompound nbt = stack.getNbt();
-            if (nbt != null) appendNestedItems(out, nbt, location + "/contents", 0);
-        }
+            if (nbt != null) {
+                NbtCompound publicValues = nbt.getCompound("PublicBukkitValues");
+                if (publicValues.contains("bags:bag-name")) out.append("; bag_name=").append(publicValues.getString("bags:bag-name"));
+                if (publicValues.contains("bags:bag-size")) out.append("; bag_size=").append(publicValues.getInt("bags:bag-size"));
+                out.append('\n');
+                if (inspectNested) appendNestedItems(out, nbt, location + "/contents", 0);
+            }
+        } else out.append('\n');
     }
 
     private static void appendNestedItems(StringBuilder out, NbtElement element, String path, int depth) {
@@ -174,12 +186,12 @@ public final class GameAgent {
             JsonObject action = element.getAsJsonObject();
             String type = action.get("action").getAsString();
             int slot = action.has("slot") ? action.get("slot").getAsInt() : -1;
-            if ("open_shulker".equals(type)) {
-                int shulkerSlot = action.get("shulker_slot").getAsInt();
+            if ("open_bag".equals(type)) {
+                int bagSlot = action.get("bag_slot").getAsInt();
                 String itemName = action.get("item_name").getAsString();
                 boolean toHand = action.has("to_hand") && action.get("to_hand").getAsBoolean();
                 int targetSlot = action.has("target_slot") ? action.get("target_slot").getAsInt() : -1;
-                beginShulkerTransfer(client, shulkerSlot, itemName, targetSlot, toHand);
+                beginBagTransfer(client, bagSlot, itemName, targetSlot, toHand);
                 return;
             } else if ("select_slot".equals(type)) {
                 if (slot < 0 || slot > 8) throw new IllegalArgumentException("Индекс хотбара вне диапазона 0..8.");
@@ -270,6 +282,123 @@ public final class GameAgent {
         return dropped;
     }
 
+
+    private static boolean isServerBag(ItemStack stack) {
+        if (stack == null || stack.isEmpty()
+                || !"minecraft:iron_horse_armor".equals(Registries.ITEM.getId(stack.getItem()).toString())
+                || !stack.hasNbt()) return false;
+        NbtCompound nbt = stack.getNbt();
+        if (nbt == null || !nbt.contains("PublicBukkitValues")) return false;
+        NbtCompound values = nbt.getCompound("PublicBukkitValues");
+        return values.contains("bags:bag-size") && values.getInt("bags:bag-size") > 0
+                && values.contains("bags:bag-storage");
+    }
+
+    private static void beginBagTransfer(MinecraftClient client, int inventorySlot,
+                                         String itemName, int targetSlot, boolean toHand) {
+        if (pendingBag != null || pendingShulker != null)
+            throw new IllegalArgumentException("VECTOR уже выполняет операцию с контейнером.");
+        if (client.player.currentScreenHandler != client.player.playerScreenHandler)
+            throw new IllegalArgumentException("Сначала закрой открытый интерфейс.");
+        if (inventorySlot < 0 || inventorySlot > 35)
+            throw new IllegalArgumentException("Слот сумки должен быть в диапазоне 0..35.");
+        if (itemName == null || itemName.isBlank())
+            throw new IllegalArgumentException("Не указано название предмета для извлечения.");
+        ItemStack bag = client.player.getInventory().getStack(inventorySlot);
+        if (!isServerBag(bag))
+            throw new IllegalArgumentException("В выбранном слоте нет поддерживаемой сумки bags (iron_horse_armor).");
+        int sourceScreenSlot = findPlayerScreenSlot(client, inventorySlot);
+        if (sourceScreenSlot < 0) throw new IllegalArgumentException("Не удалось найти слот сумки.");
+        int hotbar = client.player.getInventory().selectedSlot;
+        if (inventorySlot != hotbar) click(client, sourceScreenSlot, hotbar, SlotActionType.SWAP);
+        net.minecraft.util.ActionResult result = client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
+        if (!result.isAccepted()) {
+            if (inventorySlot != hotbar) click(client, sourceScreenSlot, hotbar, SlotActionType.SWAP);
+            throw new IllegalArgumentException("Сервер отклонил использование сумки.");
+        }
+        pendingBag = new PendingBagTransfer(itemName.trim(), targetSlot, toHand);
+        VectorHud.setResponse("Открываю сумку через правый клик...");
+    }
+
+    private static void finishBagTransfer(MinecraftClient client) {
+        PendingBagTransfer task = pendingBag;
+        if (task == null) return;
+        if (client.player.currentScreenHandler == client.player.playerScreenHandler) {
+            if (++task.ticks > 40) {
+                pendingBag = null;
+                VectorHud.setResponse("Сервер не открыл интерфейс сумки. Предмет не изменён.");
+            }
+            return;
+        }
+        int sourceScreenSlot = -1;
+        if ("*".equals(task.itemName) || "all".equalsIgnoreCase(task.itemName)
+                || "всё".equalsIgnoreCase(task.itemName) || "все".equalsIgnoreCase(task.itemName)) {
+            int moved = 0;
+            for (int i = 0; i < client.player.currentScreenHandler.slots.size(); i++) {
+                Slot slot = client.player.currentScreenHandler.slots.get(i);
+                if (slot.inventory == client.player.getInventory() || slot.getStack().isEmpty()) continue;
+                click(client, i, 0, SlotActionType.QUICK_MOVE);
+                if (slot.getStack().isEmpty()) moved++;
+            }
+            client.player.closeHandledScreen();
+            pendingBag = null;
+            VectorHud.setResponse("Перенос из сумки завершён. Обработано слотов: " + moved + ".");
+            return;
+        }
+        String wanted = task.itemName.toLowerCase(java.util.Locale.ROOT);
+        for (int i = 0; i < client.player.currentScreenHandler.slots.size(); i++) {
+            Slot slot = client.player.currentScreenHandler.slots.get(i);
+            if (slot.inventory == client.player.getInventory() || slot.getStack().isEmpty()) continue;
+            ItemStack stack = slot.getStack();
+            String display = stack.getName().getString().toLowerCase(java.util.Locale.ROOT);
+            String id = Registries.ITEM.getId(stack.getItem()).toString().toLowerCase(java.util.Locale.ROOT);
+            if (wanted.equals(display) || wanted.equals(id)) { sourceScreenSlot = i; break; }
+        }
+        if (sourceScreenSlot < 0) {
+            client.player.closeHandledScreen(); pendingBag = null;
+            VectorHud.setResponse("Предмет с таким точным именем не найден в открытой сумке.");
+            return;
+        }
+        if (task.toHand) {
+            int hotbar = client.player.getInventory().selectedSlot;
+            boolean occupied = !client.player.getInventory().getStack(hotbar).isEmpty();
+            int spare = -1;
+            if (occupied) {
+                for (int i=0;i<36;i++) if (i != hotbar && client.player.getInventory().getStack(i).isEmpty()) { spare=i; break; }
+                if (spare < 0) {
+                    client.player.closeHandledScreen(); pendingBag=null;
+                    VectorHud.setResponse("Нет свободного места, чтобы сохранить предмет из активной руки.");
+                    return;
+                }
+            }
+            click(client, sourceScreenSlot, hotbar, SlotActionType.SWAP);
+            if (occupied) {
+                int spareScreen = findPlayerScreenSlot(client, spare);
+                if (spareScreen >= 0) {
+                    click(client, sourceScreenSlot, 0, SlotActionType.PICKUP);
+                    click(client, spareScreen, 0, SlotActionType.PICKUP);
+                }
+            }
+        } else {
+            int destination = task.targetSlot;
+            if (destination < 0) {
+                destination = -1;
+                for (int i=0;i<36;i++) if (client.player.getInventory().getStack(i).isEmpty()) { destination=i; break; }
+            }
+            int destinationScreen = destination < 0 ? -1 : findPlayerScreenSlot(client, destination);
+            if (destination < 0 || destination > 35 || destinationScreen < 0
+                    || !client.player.currentScreenHandler.slots.get(destinationScreen).getStack().isEmpty()) {
+                client.player.closeHandledScreen(); pendingBag=null;
+                VectorHud.setResponse("Нет свободного или доступного целевого слота в инвентаре.");
+                return;
+            }
+            click(client, sourceScreenSlot, 0, SlotActionType.PICKUP);
+            click(client, destinationScreen, 0, SlotActionType.PICKUP);
+        }
+        client.player.closeHandledScreen();
+        pendingBag = null;
+        VectorHud.setResponse("Предмет извлечён из сумки. Сама сумка осталась в инвентаре.");
+    }
 
     private static void beginShulkerTransfer(MinecraftClient client, int inventorySlot,
                                              String itemName, int targetSlot, boolean toHand) {
@@ -464,8 +593,12 @@ public final class GameAgent {
     }
 
     public static void tick(MinecraftClient client) {
-        if (pendingShulker == null || client.player == null || client.world == null
-                || client.interactionManager == null) return;
+        if (client.player == null || client.interactionManager == null) return;
+        if (pendingBag != null) {
+            finishBagTransfer(client);
+            return;
+        }
+        if (pendingShulker == null || client.world == null) return;
         PendingShulkerTransfer task = pendingShulker;
         if (!task.breaking) {
             finishShulkerTransfer(client);
