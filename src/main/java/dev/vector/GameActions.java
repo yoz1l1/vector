@@ -60,7 +60,7 @@ public final class GameActions {
 
     private static String resolveServerMenuCommand(String phrase) {
         String value = phrase == null ? "" : phrase.toLowerCase(java.util.Locale.ROOT)
-                .replaceAll("[^\p{L}\p{N}]", "");
+                .replaceAll("[^A-Za-zА-Яа-яЁё0-9]", "");
         for (String prefix : new String[]{"откроймне", "открой", "открывай", "покажимне", "покажи", "сделай"}) {
             if (value.startsWith(prefix)) { value = value.substring(prefix.length()); break; }
         }
