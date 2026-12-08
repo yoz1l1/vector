@@ -42,7 +42,8 @@ public final class VoiceInput implements AutoCloseable {
     public synchronized void stop() {
         recording = false;
         TargetDataLine activeLine = line;
-        if (activeLine != null) activeLine.stop();
+        // Closing the capture line unblocks a pending read() immediately.
+        if (activeLine != null && activeLine.isOpen()) activeLine.close();
     }
 
     private void capture() {
@@ -52,30 +53,44 @@ public final class VoiceInput implements AutoCloseable {
                         + ". Распакуйте русскую модель в эту папку.");
             }
             if (model == null) model = new Model(modelPath.toAbsolutePath().toString());
+            if (!recording) return;
 
             AudioFormat format = new AudioFormat(SAMPLE_RATE, 16, 1, true, false);
             DataLine.Info info = new DataLine.Info(TargetDataLine.class, format);
             TargetDataLine microphone = (TargetDataLine) AudioSystem.getLine(info);
             line = microphone;
             microphone.open(format);
+            if (!recording) {
+                microphone.close();
+                line = null;
+                return;
+            }
             microphone.start();
 
             try (Recognizer recognizer = new Recognizer(model, SAMPLE_RATE)) {
                 byte[] buffer = new byte[4096];
                 while (recording) {
-                    int count = microphone.read(buffer, 0, buffer.length);
+                    int count;
+                    try {
+                        count = microphone.read(buffer, 0, buffer.length);
+                    } catch (IllegalStateException closedByStop) {
+                        if (!recording) break;
+                        throw closedByStop;
+                    }
                     if (count > 0) recognizer.acceptWaveForm(buffer, count);
                 }
                 String result = recognizer.getFinalResult();
                 String text = extractText(result);
                 if (!text.isBlank()) onText.accept(text);
             } finally {
-                microphone.stop();
-                microphone.close();
+                if (microphone.isOpen()) {
+                    try { microphone.stop(); } catch (Exception ignored) {}
+                    microphone.close();
+                }
                 line = null;
             }
         } catch (Exception exception) {
-            onError.accept(exception.getMessage() == null
+            if (recording) onError.accept(exception.getMessage() == null
                     ? exception.getClass().getSimpleName() : exception.getMessage());
         } finally {
             recording = false;
@@ -136,7 +151,14 @@ public final class VoiceInput implements AutoCloseable {
     @Override
     public synchronized void close() {
         stop();
-        if (model != null) {
+        Thread activeWorker = worker;
+        if (activeWorker != null && activeWorker != Thread.currentThread()) {
+            try { activeWorker.join(1500L); }
+            catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+        }
+        // Do not race native Vosk calls. If the worker did not exit in time,
+        // leave cleanup to process shutdown rather than closing its model in use.
+        if ((activeWorker == null || !activeWorker.isAlive()) && model != null) {
             model.close();
             model = null;
         }
