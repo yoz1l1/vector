@@ -31,7 +31,7 @@ public final class VectorHud {
         visibleUntil = shownAt + 5000L;
     }
 
-    public static void setResponse(String value) {
+    public static void setStreamingResponse(String value) {\n        response = value == null ? "" : value;\n        visibleUntil = Long.MAX_VALUE;\n    }\n\n    public static void setResponse(String value) {
         response = value == null ? "" : value;
         if (shownAt == 0L) shownAt = System.currentTimeMillis();
         long token = ++responseToken;
@@ -99,7 +99,7 @@ public final class VectorHud {
 
         int sw = context.getScaledWindowWidth();
         int sh = context.getScaledWindowHeight();
-        int panelWidth = Math.min(224, sw - 18);
+        int panelWidth = Math.min(310, sw - 18);
         if (panelWidth < 150) return;
         int textWidth = panelWidth - 28;
         List<net.minecraft.text.OrderedText> req = request.isBlank()
@@ -107,7 +107,7 @@ public final class VectorHud {
         List<net.minecraft.text.OrderedText> res = response.isBlank()
                 ? new ArrayList<>() : client.textRenderer.wrapLines(Text.literal(response), textWidth);
 
-        int maxLines = 3;
+        int maxLines = 5;
         int total = req.size() + res.size();
         int shown = Math.min(total, maxLines);
         int lineHeight = 9;
