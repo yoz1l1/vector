@@ -11,7 +11,7 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 public final class VectorScreen extends Screen {
-    private enum Tab { OVERVIEW, VOICE, AI, MODULES, SETTINGS }
+    private enum Tab { OVERVIEW, VOICE, AI, MODULES, SETTINGS, SOUNDS }
     private Tab tab = Tab.OVERVIEW;
     private int panelX, panelY, panelWidth, panelHeight;
     private String keyDraft = "";
@@ -20,7 +20,7 @@ public final class VectorScreen extends Screen {
     private long openedAt = System.currentTimeMillis();
     private long tabChangedAt = openedAt;
     private int moduleY;
-    private final float[] tabHover = new float[5];
+    private final float[] tabHover = new float[6];
     private String bindingAction;
     private double pointerX, pointerY, lastClickX, lastClickY;
     private long lastClickAt;
@@ -53,13 +53,9 @@ public final class VectorScreen extends Screen {
         int accent = 0xFF000000 | (VectorConfig.accentColor & 0xFFFFFF);
         int outline = 0xFF000000 | (VectorConfig.outlineColor & 0xFFFFFF);
 
-        c.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, bg);
-        c.fill(panelX, panelY, panelX + panelWidth, panelY + 2, accent);
-        c.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0x12000000);
-        c.fill(panelX + 1, panelY + 1, panelX + panelWidth - 1, panelY + 2, outline);
-        c.fill(panelX + 1, panelY + 1, panelX + 2, panelY + panelHeight - 1, outline);
-        c.fill(panelX + panelWidth - 2, panelY + 1, panelX + panelWidth - 1, panelY + panelHeight - 1, outline);
-        c.fill(panelX + 1, panelY + panelHeight - 2, panelX + panelWidth - 1, panelY + panelHeight - 1, outline);
+        drawRounded(c, panelX, panelY, panelWidth, panelHeight, 18, outline);
+        drawRounded(c, panelX + 2, panelY + 2, panelWidth - 4, panelHeight - 4, 16, bg);
+        drawRounded(c, panelX + 2, panelY + 2, panelWidth - 4, 3, 3, accent);
 
         c.drawText(textRenderer, Text.literal("V.E.C.T.O.R."), panelX + 20, panelY + 15, 0xFFFFFFFF, true);
         c.drawText(textRenderer, Text.literal("PERSONAL AI INTERFACE  /  MINECRAFT CLIENT"), panelX + 20, panelY + 29, 0xFFB7CFDF, false);
@@ -68,7 +64,7 @@ public final class VectorScreen extends Screen {
         int sidebarWidth = 154;
         c.fill(panelX + 10, panelY + 51, panelX + sidebarWidth, panelY + panelHeight - 12, 0x55203040);
         c.fill(panelX + sidebarWidth, panelY + 51, panelX + sidebarWidth + 1, panelY + panelHeight - 12, outline);
-        String[] labels = {"ОБЗОР", "ГОЛОС", "ИИ", "МОДУЛИ", "НАСТРОЙКИ"};
+        String[] labels = {"ОБЗОР", "ГОЛОС", "ИИ", "МОДУЛИ", "ЦВЕТА", "ЗВУКИ"};
         for (int i = 0; i < Tab.values().length; i++) {
             int ty = panelY + 69 + i * 43;
             boolean selected = tab == Tab.values()[i];
@@ -105,6 +101,7 @@ public final class VectorScreen extends Screen {
             case AI -> renderAI(c, x, y + 29, accent);
             case MODULES -> renderModules(c, x, y + 29, accent);
             case SETTINGS -> renderSettings(c, x, y + 29, accent);
+            case SOUNDS -> renderSounds(c, x, y + 29, accent);
         }
         c.getMatrices().pop();
         c.drawText(textRenderer, Text.literal("J  /  ЗАКРЫТЬ"), panelX + panelWidth - 100, panelY + panelHeight - 24, 0xFF91A9B8, false);
@@ -116,7 +113,7 @@ public final class VectorScreen extends Screen {
         int w = 188, h = 27;
         int x = panelX + (panelWidth - w) / 2, y = panelY + 8;
         boolean hover = inside(mx, my, x, y, x + w, y + h);
-        c.fill(x, y, x + w, y + h, 0xFF070C12);
+        drawRounded(c, x, y, w, h, 14, 0xFF070C12);
         c.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, hover ? accent : 0xFF263B4A);
         c.drawText(textRenderer, Text.literal("●  VECTOR  /  " + (VectorConfig.aiEnabled ? "ONLINE" : "STANDBY")),
                 x + 12, y + 9, hover ? 0xFFFFFFFF : 0xFFBBD3E2, false);
@@ -232,6 +229,19 @@ public final class VectorScreen extends Screen {
         drawButton(c, x + 164, y + 321, 154, 24, "ТЕСТ ЗВУКА КЛИКА", accent);
     }
 
+    private void renderSounds(DrawContext c, int x, int y, int accent) {
+        drawLine(c, "ЗВУКИ ИНТЕРФЕЙСА", VectorConfig.uiSounds ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y);
+        drawLine(c, "ГОЛОСОВЫЕ СИГНАЛЫ", VectorConfig.voiceSounds ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 28);
+        drawButton(c, x, y + 45, 145, 27, "UI-ЗВУКИ: ВКЛ/ВЫКЛ", accent);
+        drawButton(c, x + 155, y + 45, 145, 27, "СИГНАЛЫ: ВКЛ/ВЫКЛ", accent);
+        drawButton(c, x, y + 84, 145, 27, "ЗВУК КЛИКА: " + VectorConfig.clickSound.toUpperCase(), accent);
+        drawButton(c, x + 155, y + 84, 145, 27, "ЗВУК СТАРТА: " + VectorConfig.voiceStartSound.toUpperCase(), accent);
+        drawButton(c, x, y + 123, 145, 27, "ЗВУК ОТВЕТА: " + VectorConfig.responseSound.toUpperCase(), accent);
+        drawButton(c, x + 155, y + 123, 145, 27, "ТЕСТ ОТВЕТА", accent);
+        drawButton(c, x, y + 162, 145, 27, "ТЕСТ СТАРТА", accent);
+        drawButton(c, x + 155, y + 162, 145, 27, "ТЕСТ КЛИКА", accent);
+    }
+
     private void drawModule(DrawContext c, String name, String state, boolean ready, int accent) {
         c.fill(panelX + 185, moduleY, panelX + panelWidth - 20, moduleY + 30, 0x553D5668);
         c.fill(panelX + 185, moduleY, panelX + 187, moduleY + 30, accent);
@@ -248,6 +258,16 @@ public final class VectorScreen extends Screen {
         c.drawText(textRenderer, Text.literal(value), panelX + panelWidth - 28 - w, y, 0xFF8BE0FF, false);
     }
 
+    private void drawRounded(DrawContext c, int x, int y, int w, int h, int radius, int color) {
+        int r = Math.min(radius, Math.min(w, h) / 2);
+        for (int row = 0; row < h; row++) {
+            int inset = 0;
+            if (row < r) inset = r - 1 - (int)Math.floor(Math.sqrt(r*r - (r-row-0.5)*(r-row-0.5)));
+            else if (row >= h-r) { int d = row-(h-r); inset = r - 1 - (int)Math.floor(Math.sqrt(r*r - (d+0.5)*(d+0.5))); }
+            c.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
+        }
+    }
+
     private void drawButton(DrawContext c, int x, int y, int w, int h, String label, int accent) {
         boolean hover = inside(pointerX, pointerY, x, y, x + w, y + h);
         float scale = hover ? 1.018f : 1.0f;
@@ -255,7 +275,7 @@ public final class VectorScreen extends Screen {
         c.getMatrices().translate(x + w / 2.0, y + h / 2.0, 0);
         c.getMatrices().scale(scale, scale, 1f);
         c.getMatrices().translate(-(x + w / 2.0), -(y + h / 2.0), 0);
-        c.fill(x, y, x + w, y + h, hover ? 0xCC526F83 : 0xAA40596C);
+        drawRounded(c, x, y, w, h, 7, hover ? 0xCC526F83 : 0xAA40596C);
         c.fill(x, y, x + 2, y + h, accent);
         if (hover) c.fill(x + 2, y, x + w, y + 1, 0x887DEBFF);
         if (System.currentTimeMillis() - lastClickAt < 150 && inside(lastClickX, lastClickY, x, y, x + w, y + h)) {
@@ -295,6 +315,7 @@ public final class VectorScreen extends Screen {
             case AI -> "ПОДКЛЮЧЕНИЕ НЕЙРОСЕТИ";
             case MODULES -> "АРХИТЕКТУРА МОДУЛЕЙ";
             case SETTINGS -> "ПЕРСОНАЛИЗАЦИЯ";
+            case SOUNDS -> "ЗВУКОВОЙ МОДУЛЬ";
         };
     }
     private static float ease(float v) { return v * v * (3f - 2f * v); }
@@ -405,6 +426,18 @@ public final class VectorScreen extends Screen {
             else if (inside(mx,my,x+164,y+293,x+318,y+317)) { playPreviewSound(); return true; }
             else if (inside(mx,my,x,y+321,x+154,y+345)) { playPreviewStartSound(); return true; }
             else if (inside(mx,my,x+164,y+321,x+318,y+345)) { playUiSound(); return true; }
+            else return super.mouseClicked(mx,my,button);
+            VectorConfig.save(); playUiSound(); return true;
+        }
+        if (tab == Tab.SOUNDS) {
+            if (inside(mx,my,x,y+45,x+145,y+72)) VectorConfig.uiSounds=!VectorConfig.uiSounds;
+            else if (inside(mx,my,x+155,y+45,x+300,y+72)) VectorConfig.voiceSounds=!VectorConfig.voiceSounds;
+            else if (inside(mx,my,x,y+84,x+145,y+111)) VectorConfig.clickSound=nextSound(VectorConfig.clickSound);
+            else if (inside(mx,my,x+155,y+84,x+300,y+111)) VectorConfig.voiceStartSound=nextResponseSound(VectorConfig.voiceStartSound);
+            else if (inside(mx,my,x,y+123,x+145,y+150)) VectorConfig.responseSound=nextResponseSound(VectorConfig.responseSound);
+            else if (inside(mx,my,x+155,y+123,x+300,y+150)) { playPreviewSound(); return true; }
+            else if (inside(mx,my,x,y+162,x+145,y+189)) { playPreviewStartSound(); return true; }
+            else if (inside(mx,my,x+155,y+162,x+300,y+189)) { playUiSound(); return true; }
             else return super.mouseClicked(mx,my,button);
             VectorConfig.save(); playUiSound(); return true;
         }
