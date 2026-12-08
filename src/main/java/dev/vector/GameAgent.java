@@ -5,7 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.KeyBinding;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
@@ -205,18 +204,7 @@ public final class GameAgent {
         }
     }
 
-    private static void set(KeyBinding key, boolean pressed) { key.setPressed(pressed); }
-
     private static void releaseKeys(MinecraftClient client) {
-        if (client.options == null) return;
-        set(client.options.forwardKey, false);
-        set(client.options.backKey, false);
-        set(client.options.leftKey, false);
-        set(client.options.rightKey, false);
-        set(client.options.jumpKey, false);
-        set(client.options.sneakKey, false);
-        set(client.options.sprintKey, false);
-        set(client.options.useKey, false);
-        set(client.options.attackKey, false);
+        // VECTOR intentionally has no movement, camera, attack, or block-use controls.
     }
 }
