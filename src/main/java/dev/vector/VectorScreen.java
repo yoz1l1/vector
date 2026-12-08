@@ -665,6 +665,9 @@ public final class VectorScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        float uiScale = Math.max(0.55f, Math.min(1.0f, VectorConfig.uiScale));
+        mouseX = (mouseX - width / 2.0f) / uiScale + width / 2.0f;
+        mouseY = (mouseY - height / 2.0f) / uiScale + height / 2.0f;
         if (button == 0 && sliderTarget != null) {
             if ("color".equals(sliderTarget)) updatePicker(mouseX, mouseY, false);
             else if ("hue".equals(sliderTarget)) updatePicker(mouseX, mouseY, true);
