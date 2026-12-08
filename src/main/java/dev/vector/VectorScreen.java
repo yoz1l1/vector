@@ -181,7 +181,8 @@ public final class VectorScreen extends Screen {
         c.drawText(textRenderer, Text.literal("МОДЕЛЬ"), x, y + 66, 0xFFE2EDF4, false);
         drawInput(c, x, y + 80, 330, 27, modelDraft, modelFocused);
         c.drawText(textRenderer, Text.literal("API-КЛЮЧ"), x, y + 119, 0xFFE2EDF4, false);
-        String keyLabel = keyDraft.isEmpty() ? (VectorConfig.aiApiKey == null || VectorConfig.aiApiKey.isEmpty()
+        String savedKey = "gemini".equals(VectorConfig.aiProvider) ? VectorConfig.geminiApiKey : VectorConfig.groqApiKey;
+        String keyLabel = keyDraft.isEmpty() ? (savedKey == null || savedKey.isEmpty()
                 ? "Нажми и введи API-ключ" : "Ключ сохранён — введи новый для замены") : "•".repeat(Math.min(keyDraft.length(), 38));
         drawInput(c, x, y + 133, 330, 27, keyLabel, keyFocused);
         drawButton(c, x, y + 174, 158, 28, "СОХРАНИТЬ", accent);
@@ -202,13 +203,13 @@ public final class VectorScreen extends Screen {
     private void renderSettings(DrawContext c, int x, int y, int accent) {
         drawLine(c, "ИНДИКАТОР HUD", VectorConfig.showHud ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН", x, y);
         drawLine(c, "УВЕДОМЛЕНИЯ", VectorConfig.notifications ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 20);
-        drawLine(c, "ОБРАЩЕНИЕ", addressLabel(), x, y + 40);
+        drawLine(c, "ПОЛ", "female".equals(VectorConfig.voiceGender) ? "ЖЕНСКИЙ" : "МУЖСКОЙ", x, y + 40);
         drawLine(c, "ЗВУКИ ИНТЕРФЕЙСА", VectorConfig.uiSounds ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 60);
         drawLine(c, "ЗВУКИ ГОЛОСА", VectorConfig.voiceSounds ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 80);
         drawLine(c, "ГРОМКОСТЬ", Math.round(VectorConfig.soundVolume * 100) + "%", x, y + 100);
         drawButton(c, x, y + 125, 154, 24, "HUD: ВКЛ / ВЫКЛ", accent);
         drawButton(c, x + 164, y + 125, 154, 24, "УВЕДОМЛЕНИЯ", accent);
-        drawButton(c, x, y + 153, 154, 24, "ОБРАЩЕНИЕ", accent);
+        drawButton(c, x, y + 153, 154, 24, "ПОЛ: " + ("female".equals(VectorConfig.voiceGender) ? "ЖЕНСКИЙ" : "МУЖСКОЙ"), accent);
         drawButton(c, x + 164, y + 153, 154, 24, "UI-ЗВУКИ", accent);
         drawButton(c, x, y + 181, 154, 24, "ГОЛОСОВЫЕ ЗВУКИ", accent);
         drawButton(c, x + 164, y + 181, 154, 24, "ГРОМКОСТЬ +", accent);
@@ -277,12 +278,10 @@ public final class VectorScreen extends Screen {
         c.drawText(textRenderer, Text.literal(value), x + 9, y + 9, 0xFFFFFFFF, false);
     }
 
-    private String addressLabel() {
-        return "master".equals(VectorConfig.addressStyle) ? "ГОСПОДИН" : "mistress".equals(VectorConfig.addressStyle) ? "ГОСПОЖА" : "НЕЙТРАЛЬНО";
-    }
+    
     private String aiStatus() {
         if (!VectorConfig.aiEnabled) return "ВЫКЛЮЧЕН";
-        if (VectorConfig.aiApiKey == null || VectorConfig.aiApiKey.isBlank()) return "НУЖЕН API-КЛЮЧ";
+        if (VectorConfig.groqApiKey.isBlank() && VectorConfig.geminiApiKey.isBlank()) return "НУЖЕН API-КЛЮЧ";
         return "НАСТРОЕН";
     }
     private String tabTitle() {
@@ -354,13 +353,15 @@ public final class VectorScreen extends Screen {
             modelFocused = inside(mx, my, x, y + 80, x + 330, y + 107);
             if (inside(mx, my, x, y + 27, x + 330, y + 54)) {
                 VectorConfig.aiProvider = VectorConfig.aiProvider.equals("gemini") ? "groq" : "gemini";
-                modelDraft = VectorConfig.aiProvider.equals("gemini") ? "gemini-2.5-flash" : "openai/gpt-oss-120b";
-                VectorConfig.aiModel = modelDraft; VectorConfig.save(); playUiSound(); return true;
+                modelDraft = VectorConfig.aiProvider.equals("gemini") ? VectorConfig.geminiModel : VectorConfig.groqModel;
+                keyDraft = ""; VectorConfig.save(); playUiSound(); return true;
             }
             if (inside(mx, my, x, y + 174, x + 158, y + 202)) {
-                if (!keyDraft.isBlank()) VectorConfig.aiApiKey = keyDraft.trim();
-                VectorConfig.aiModel = modelDraft.trim().isEmpty() ? (VectorConfig.aiProvider.equals("gemini") ? "gemini-2.5-flash" : "openai/gpt-oss-120b") : modelDraft.trim();
-                if (VectorConfig.aiApiKey != null && !VectorConfig.aiApiKey.isBlank()) VectorConfig.aiEnabled = true;
+                String model = modelDraft.trim().isEmpty() ? (VectorConfig.aiProvider.equals("gemini") ? "gemini-2.5-flash" : "openai/gpt-oss-120b") : modelDraft.trim();
+                if (VectorConfig.aiProvider.equals("gemini")) { VectorConfig.geminiModel = model; if (!keyDraft.isBlank()) VectorConfig.geminiApiKey = keyDraft.trim(); }
+                else { VectorConfig.groqModel = model; if (!keyDraft.isBlank()) VectorConfig.groqApiKey = keyDraft.trim(); }
+                VectorConfig.aiModel = model;
+                if (!VectorConfig.groqApiKey.isBlank() || !VectorConfig.geminiApiKey.isBlank()) VectorConfig.aiEnabled = true;
                 VectorConfig.save(); keyDraft = ""; keyFocused = modelFocused = false; playUiSound(); return true;
             }
             if (inside(mx, my, x + 170, y + 174, x + 330, y + 202)) {
@@ -382,7 +383,7 @@ public final class VectorScreen extends Screen {
                 VectorConfig.outlineColor = accentPalette[index];
             } else if (inside(mx,my,x,y+125,x+154,y+149)) VectorConfig.showHud = !VectorConfig.showHud;
             else if (inside(mx,my,x+164,y+125,x+318,y+149)) VectorConfig.notifications = !VectorConfig.notifications;
-            else if (inside(mx,my,x,y+153,x+154,y+177)) VectorConfig.addressStyle = "neutral".equals(VectorConfig.addressStyle) ? "master" : "master".equals(VectorConfig.addressStyle) ? "mistress" : "neutral";
+            else if (inside(mx,my,x,y+153,x+154,y+177)) VectorConfig.voiceGender = "female".equals(VectorConfig.voiceGender) ? "male" : "female";
             else if (inside(mx,my,x+164,y+153,x+318,y+177)) VectorConfig.uiSounds = !VectorConfig.uiSounds;
             else if (inside(mx,my,x,y+181,x+154,y+205)) VectorConfig.voiceSounds = !VectorConfig.voiceSounds;
             else if (inside(mx,my,x+164,y+181,x+318,y+205)) VectorConfig.soundVolume = VectorConfig.soundVolume >= 0.95f ? 0.1f : Math.min(1f, VectorConfig.soundVolume + 0.15f);
