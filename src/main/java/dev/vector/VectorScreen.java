@@ -633,7 +633,8 @@ public final class VectorScreen extends Screen {
             int ty = panelY + 69 + i * 43;
             if (inside(mx, my, panelX + 17, ty - 7, panelX + 178, ty + 22)) {
                 if (tab != Tab.values()[i]) { tab = Tab.values()[i]; tabChangedAt = System.currentTimeMillis(); playUiSound(); }
-                keyFocused = modelFocused = ttsKeyFocused = groqKeyFocused = geminiKeyFocused = false;\n                promptFocused = false;
+                keyFocused = modelFocused = ttsKeyFocused = groqKeyFocused = geminiKeyFocused = false;
+                promptFocused = false;
                 return true;
             }
         }
