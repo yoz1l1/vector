@@ -200,10 +200,7 @@ public final class VectorScreen extends Screen {
         drawButton(c, x, y + 246, 145, 26, VectorConfig.ttsEnabled ? "TTS: ВКЛЮЧЁН" : "TTS: ВЫКЛЮЧЕН", accent);
         drawButton(c, x + 155, y + 246, 145, 26, "СМЕНИТЬ ГОЛОС", accent);
         drawButton(c, x, y + 281, 300, 26, "ПРОВЕРИТЬ ЗВУЧАНИЕ", accent);
-        c.drawText(textRenderer, Text.literal(VoiceOutput.getVoices().isEmpty()
-                ? (VoiceOutput.getLastError().isBlank() ? "Поиск голосов Windows..." : VoiceOutput.getLastError())
-                : "Используются голоса, установленные в Windows. Озвучка работает локально."),
-                x, y + 317, 0xFFBFD0DC, false);
+        drawSlider(c, x, y + 317, 300, "ГРОМКОСТЬ TTS", VectorConfig.ttsVolume);
     }
 
     private String currentVoiceLabel() {
@@ -334,7 +331,7 @@ public final class VectorScreen extends Screen {
         float value = (float)Math.max(0.0, Math.min(1.0, (mouseX - x) / 300.0));
         if ("volume".equals(sliderTarget)) VectorConfig.soundVolume = value;
         else if ("opacity".equals(sliderTarget)) VectorConfig.backgroundOpacity = 35 + Math.round(value * 65f);
-        VectorConfig.save();
+        else if ("tts".equals(sliderTarget)) VectorConfig.ttsVolume = value;
     }
 
     private void drawPalette(DrawContext c, int x, int y, int[] colors, int selected) {
@@ -447,6 +444,9 @@ public final class VectorScreen extends Screen {
                 VoiceOutput.speak("Проверка голосового модуля V.E.C.T.O.R. Голосовая связь работает.");
                 return true;
             }
+            if (inside(mx, my, x, y + 317, x + 300, y + 340)) {
+                sliderTarget = "tts"; setSliderValue(mx); VectorConfig.save(); return true;
+            }
         }
         if (tab == Tab.AI) {
             keyFocused = inside(mx, my, x, y + 133, x + 330, y + 160);
@@ -524,7 +524,7 @@ public final class VectorScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (button == 0 && tab == Tab.SETTINGS && sliderTarget != null) {
+        if (button == 0 && (tab == Tab.SETTINGS || tab == Tab.VOICE) && sliderTarget != null) {
             setSliderValue(mouseX);
             return true;
         }
