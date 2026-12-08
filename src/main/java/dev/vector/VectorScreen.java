@@ -202,6 +202,7 @@ public final class VectorScreen extends Screen {
         String status = VoiceOutput.getLastError().isBlank() ? "SILERO ГОТОВ" : "SILERO НЕ ПОДКЛЮЧЁН";
         c.drawText(textRenderer, Text.literal(status), x, y + 327,
                 VoiceOutput.getLastError().isBlank() ? 0xFF8BF0BD : 0xFFFFB68B, false);
+        drawButton(c, x + 160, y + 322, 140, 22, "ПРОВЕРИТЬ TTS", accent);
     }
 
     private void drawVoiceChoice(DrawContext c, int x, int y, int index, String voice, int accent) {
@@ -537,7 +538,7 @@ public final class VectorScreen extends Screen {
             if (inside(mx,my,x,y+12,x+145,y+42)) VectorConfig.uiSounds=!VectorConfig.uiSounds;
             else if (inside(mx,my,x+155,y+12,x+300,y+42)) VectorConfig.voiceSounds=!VectorConfig.voiceSounds;
             else if (inside(mx,my,x,y+73,x+240,y+103)) VectorConfig.clickSound=nextSound(VectorConfig.clickSound);
-            else if (inside(mx,my,x+250,y+73,x+300,y+103)) { playUiSound(); return true; }
+            else if (inside(mx,my,x+250,y+73,x+300,y+103)) { playPreviewClickSound(); return true; }
             else if (inside(mx,my,x,y+114,x+240,y+144)) VectorConfig.voiceStartSound=nextResponseSound(VectorConfig.voiceStartSound);
             else if (inside(mx,my,x+250,y+114,x+300,y+144)) { playPreviewStartSound(); return true; }
             else if (inside(mx,my,x,y+155,x+240,y+185)) VectorConfig.responseSound=nextResponseSound(VectorConfig.responseSound);
