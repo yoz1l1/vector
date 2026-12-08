@@ -208,7 +208,6 @@ public final class VectorScreen extends Screen {
         String status = VoiceOutput.getLastError().isBlank() ? "GOOGLE TTS ГОТОВ" : VoiceOutput.getLastError();
         c.drawText(textRenderer, Text.literal(status.length() > 43 ? status.substring(0, 43) : status), x, y + 343,
                 VoiceOutput.getLastError().isBlank() ? 0xFF8BF0BD : 0xFFFFB68B, false);
-        drawButton(c, x + 198, y + 360, 102, 22, "ТЕСТ ГОЛОСА", accent);
     }
 
     private void drawVoiceChoice(DrawContext c, int x, int y, String voice, int accent) {
@@ -539,10 +538,6 @@ public final class VectorScreen extends Screen {
                 if (!keyDraft.isBlank()) VectorConfig.googleTtsApiKey=keyDraft.trim();
                 keyDraft=""; ttsKeyFocused=false; VectorConfig.save(); VoiceOutput.refreshVoices(); playUiSound(); return true;
             }
-            if (inside(mx,my,x+198,y+316,x+300,y+382)) {
-                VoiceOutput.speakPreview("Привет. Я VECTOR. Проверка синтеза речи.", VectorConfig.ttsVoice);
-                return true;
-            }
         }
         if (tab == Tab.AI) {
             keyFocused = inside(mx, my, x, y + 133, x + 330, y + 160);
@@ -631,10 +626,6 @@ public final class VectorScreen extends Screen {
             if (keyDraft.length() < 256) keyDraft += chr;
             return true;
         }
-        if (tab == Tab.VOICE && ttsKeyFocused && !Character.isISOControl(chr)) {
-            if (keyDraft.length() < 256) keyDraft += chr;
-            return true;
-        }
         if (tab == Tab.AI && (keyFocused || modelFocused) && !Character.isISOControl(chr)) {
             if (keyFocused && keyDraft.length() < 256) keyDraft += chr;
             if (modelFocused && modelDraft.length() < 100) modelDraft += chr;
@@ -653,21 +644,6 @@ public final class VectorScreen extends Screen {
             }
             if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_A) { keyDraft=""; return true; }
             if (keyCode == GLFW.GLFW_KEY_BACKSPACE) { if(!keyDraft.isEmpty()) keyDraft=keyDraft.substring(0,keyDraft.length()-1); return true; }
-            if (keyCode == GLFW.GLFW_KEY_ENTER) { ttsKeyFocused=false; return true; }
-        }
-        if (tab == Tab.VOICE && ttsKeyFocused) {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) { ttsKeyFocused=false; return true; }
-            if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_V && client != null) {
-                String clip = client.keyboard.getClipboard();
-                if (clip != null) {
-                    String clean = clip.replaceAll("[\\r\\n\\t]", "").trim();
-                    int left = 256 - keyDraft.length();
-                    if (left > 0) keyDraft += clean.substring(0, Math.min(clean.length(), left));
-                }
-                return true;
-            }
-            if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_A) { keyDraft=""; return true; }
-            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) { if (!keyDraft.isEmpty()) keyDraft=keyDraft.substring(0,keyDraft.length()-1); return true; }
             if (keyCode == GLFW.GLFW_KEY_ENTER) { ttsKeyFocused=false; return true; }
         }
         if (bindingAction != null) {
