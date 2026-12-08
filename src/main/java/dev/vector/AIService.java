@@ -37,6 +37,11 @@ public final class AIService {
 
     private AIService() {}
 
+    private static String buildSystemPrompt() {
+        String custom = VectorConfig.customPrompt == null ? "" : VectorConfig.customPrompt.trim();
+        return custom.isBlank() ? SYSTEM_PROMPT : SYSTEM_PROMPT + "\\n\\nДополнительные инструкции пользователя (учитывай, если они не противоречат правилам безопасности и доступным действиям):\\n" + custom;
+    }
+
     public static void ask(String userText, java.util.function.Consumer<String> onSuccess,
                            java.util.function.Consumer<String> onError) {
         Thread worker = new Thread(() -> {
@@ -89,7 +94,7 @@ public final class AIService {
         JsonArray messages = new JsonArray();
         JsonObject system = new JsonObject();
         system.addProperty("role", "system");
-        system.addProperty("content", SYSTEM_PROMPT);
+        system.addProperty("content", buildSystemPrompt());
         messages.add(system);
         JsonObject user = new JsonObject();
         user.addProperty("role", "user");
@@ -111,7 +116,7 @@ public final class AIService {
         JsonObject instruction = new JsonObject();
         JsonArray systemParts = new JsonArray();
         JsonObject systemText = new JsonObject();
-        systemText.addProperty("text", SYSTEM_PROMPT);
+        systemText.addProperty("text", buildSystemPrompt());
         systemParts.add(systemText);
         instruction.add("parts", systemParts);
         body.add("systemInstruction", instruction);
