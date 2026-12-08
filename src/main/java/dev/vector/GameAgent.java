@@ -292,6 +292,14 @@ public final class GameAgent {
         VectorHud.setResponse("Открываю сумку через правый клик...");
     }
 
+    private static int findPlayerScreenSlot(MinecraftClient client, int inventorySlot) {
+        for (int i = 0; i < client.player.currentScreenHandler.slots.size(); i++) {
+            Slot candidate = client.player.currentScreenHandler.slots.get(i);
+            if (candidate.inventory == client.player.getInventory() && candidate.getIndex() == inventorySlot) return i;
+        }
+        return -1;
+    }
+
     private static void finishBagTransfer(MinecraftClient client) {
         PendingBagTransfer task = pendingBag;
         if (task == null) return;
