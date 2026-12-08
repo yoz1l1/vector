@@ -187,24 +187,24 @@ public final class VectorScreen extends Screen {
 
     private void renderSettings(DrawContext c, int x, int y, int accent) {
         drawLine(c, "ИНДИКАТОР HUD", VectorConfig.showHud ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН", x, y);
-        drawLine(c, "УВЕДОМЛЕНИЯ", VectorConfig.notifications ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 26);
-        drawLine(c, "ОБРАЩЕНИЕ", addressLabel(), x, y + 52);
-        drawLine(c, "ЗВУКИ ИНТЕРФЕЙСА", VectorConfig.uiSounds ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 78);
-        drawLine(c, "ЗВУКИ ГОЛОСА", VectorConfig.voiceSounds ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 104);
-        drawLine(c, "ГРОМКОСТЬ", Math.round(VectorConfig.soundVolume * 100) + "%", x, y + 130);
-        drawButton(c, x, y + 158, 154, 25, "HUD: ВКЛ / ВЫКЛ", accent);
-        drawButton(c, x + 164, y + 158, 154, 25, "УВЕДОМЛЕНИЯ", accent);
-        drawButton(c, x, y + 189, 154, 25, "ОБРАЩЕНИЕ", accent);
-        drawButton(c, x + 164, y + 189, 154, 25, "UI-ЗВУКИ", accent);
-        drawButton(c, x, y + 220, 154, 25, "ГОЛОСОВЫЕ ЗВУКИ", accent);
-        drawButton(c, x + 164, y + 220, 154, 25, "ГРОМКОСТЬ +", accent);
-        drawButton(c, x, y + 251, 154, 25, "ЦВЕТ ФОНА", accent);
-        drawButton(c, x + 164, y + 251, 154, 25, "ЦВЕТ АКЦЕНТА", accent);
-        drawButton(c, x, y + 282, 154, 25, "ОКАНТОВКА", accent);
-        drawButton(c, x + 164, y + 282, 154, 25, "ПРОЗРАЧНОСТЬ", accent);
-        drawButton(c, x, y + 313, 154, 25, "ЗВУК КЛИКА", accent);
-        drawButton(c, x + 164, y + 313, 154, 25, "ЗВУК ОТВЕТА", accent);
-        drawButton(c, x, y + 344, 318, 25, "ПРОВЕРИТЬ ЗВУК", accent);
+        drawLine(c, "УВЕДОМЛЕНИЯ", VectorConfig.notifications ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 20);
+        drawLine(c, "ОБРАЩЕНИЕ", addressLabel(), x, y + 40);
+        drawLine(c, "ЗВУКИ ИНТЕРФЕЙСА", VectorConfig.uiSounds ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 60);
+        drawLine(c, "ЗВУКИ ГОЛОСА", VectorConfig.voiceSounds ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 80);
+        drawLine(c, "ГРОМКОСТЬ", Math.round(VectorConfig.soundVolume * 100) + "%", x, y + 100);
+        drawButton(c, x, y + 125, 154, 24, "HUD: ВКЛ / ВЫКЛ", accent);
+        drawButton(c, x + 164, y + 125, 154, 24, "УВЕДОМЛЕНИЯ", accent);
+        drawButton(c, x, y + 153, 154, 24, "ОБРАЩЕНИЕ", accent);
+        drawButton(c, x + 164, y + 153, 154, 24, "UI-ЗВУКИ", accent);
+        drawButton(c, x, y + 181, 154, 24, "ГОЛОСОВЫЕ ЗВУКИ", accent);
+        drawButton(c, x + 164, y + 181, 154, 24, "ГРОМКОСТЬ +", accent);
+        drawButton(c, x, y + 209, 154, 24, "ЦВЕТ ФОНА", accent);
+        drawButton(c, x + 164, y + 209, 154, 24, "ЦВЕТ АКЦЕНТА", accent);
+        drawButton(c, x, y + 237, 154, 24, "ОКАНТОВКА", accent);
+        drawButton(c, x + 164, y + 237, 154, 24, "ПРОЗРАЧНОСТЬ", accent);
+        drawButton(c, x, y + 265, 154, 24, "ЗВУК КЛИКА", accent);
+        drawButton(c, x + 164, y + 265, 154, 24, "ЗВУК ОТВЕТА", accent);
+        drawButton(c, x, y + 293, 318, 24, "ПРОВЕРИТЬ ЗВУК", accent);
     }
 
     private void drawModule(DrawContext c, String name, String state, boolean ready, int accent) {
@@ -314,19 +314,19 @@ public final class VectorScreen extends Screen {
             return true;
         }
         if (tab == Tab.SETTINGS) {
-            if (inside(mx,my,x,y+158,x+154,y+183)) VectorConfig.showHud = !VectorConfig.showHud;
-            else if (inside(mx,my,x+164,y+158,x+318,y+183)) VectorConfig.notifications = !VectorConfig.notifications;
-            else if (inside(mx,my,x,y+189,x+154,y+214)) VectorConfig.addressStyle = "neutral".equals(VectorConfig.addressStyle) ? "master" : "master".equals(VectorConfig.addressStyle) ? "mistress" : "neutral";
-            else if (inside(mx,my,x+164,y+189,x+318,y+214)) VectorConfig.uiSounds = !VectorConfig.uiSounds;
-            else if (inside(mx,my,x,y+220,x+154,y+245)) VectorConfig.voiceSounds = !VectorConfig.voiceSounds;
-            else if (inside(mx,my,x+164,y+220,x+318,y+245)) VectorConfig.soundVolume = VectorConfig.soundVolume >= 0.95f ? 0.1f : Math.min(1f, VectorConfig.soundVolume + 0.15f);
-            else if (inside(mx,my,x,y+251,x+154,y+276)) VectorConfig.backgroundColor = nextColor(VectorConfig.backgroundColor);
-            else if (inside(mx,my,x+164,y+251,x+318,y+276)) VectorConfig.accentColor = nextAccent(VectorConfig.accentColor);
-            else if (inside(mx,my,x,y+282,x+154,y+307)) VectorConfig.outlineColor = nextAccent(VectorConfig.outlineColor);
-            else if (inside(mx,my,x+164,y+282,x+318,y+307)) VectorConfig.backgroundOpacity = VectorConfig.backgroundOpacity >= 100 ? 45 : Math.min(100, VectorConfig.backgroundOpacity + 15);
-            else if (inside(mx,my,x,y+313,x+154,y+338)) VectorConfig.clickSound = nextSound(VectorConfig.clickSound);
-            else if (inside(mx,my,x+164,y+313,x+318,y+338)) VectorConfig.responseSound = nextResponseSound(VectorConfig.responseSound);
-            else if (inside(mx,my,x,y+344,x+318,y+369)) { playPreviewSound(); return true; }
+            if (inside(mx,my,x,y+125,x+154,y+149)) VectorConfig.showHud = !VectorConfig.showHud;
+            else if (inside(mx,my,x+164,y+125,x+318,y+149)) VectorConfig.notifications = !VectorConfig.notifications;
+            else if (inside(mx,my,x,y+153,x+154,y+177)) VectorConfig.addressStyle = "neutral".equals(VectorConfig.addressStyle) ? "master" : "master".equals(VectorConfig.addressStyle) ? "mistress" : "neutral";
+            else if (inside(mx,my,x+164,y+153,x+318,y+177)) VectorConfig.uiSounds = !VectorConfig.uiSounds;
+            else if (inside(mx,my,x,y+181,x+154,y+205)) VectorConfig.voiceSounds = !VectorConfig.voiceSounds;
+            else if (inside(mx,my,x+164,y+181,x+318,y+205)) VectorConfig.soundVolume = VectorConfig.soundVolume >= 0.95f ? 0.1f : Math.min(1f, VectorConfig.soundVolume + 0.15f);
+            else if (inside(mx,my,x,y+209,x+154,y+233)) VectorConfig.backgroundColor = nextColor(VectorConfig.backgroundColor);
+            else if (inside(mx,my,x+164,y+209,x+318,y+233)) VectorConfig.accentColor = nextAccent(VectorConfig.accentColor);
+            else if (inside(mx,my,x,y+237,x+154,y+261)) VectorConfig.outlineColor = nextAccent(VectorConfig.outlineColor);
+            else if (inside(mx,my,x+164,y+237,x+318,y+261)) VectorConfig.backgroundOpacity = VectorConfig.backgroundOpacity >= 100 ? 45 : Math.min(100, VectorConfig.backgroundOpacity + 15);
+            else if (inside(mx,my,x,y+265,x+154,y+289)) VectorConfig.clickSound = nextSound(VectorConfig.clickSound);
+            else if (inside(mx,my,x+164,y+265,x+318,y+289)) VectorConfig.responseSound = nextResponseSound(VectorConfig.responseSound);
+            else if (inside(mx,my,x,y+293,x+318,y+317)) { playPreviewSound(); return true; }
             else return super.mouseClicked(mx,my,button);
             VectorConfig.save(); playUiSound(); return true;
         }
