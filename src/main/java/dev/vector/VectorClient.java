@@ -43,6 +43,7 @@ public final class VectorClient implements ClientModInitializer {
                     MinecraftClient client = MinecraftClient.getInstance();
                     if (client.player != null) {
                         client.player.sendMessage(Text.literal("§bVECTOR§7: §f" + text), false);
+                        if (GameActions.tryHandle(client, text)) return;
                         AIService.ask(text,
                                 answer -> MinecraftClient.getInstance().execute(() -> {
                                     MinecraftClient mc = MinecraftClient.getInstance();
