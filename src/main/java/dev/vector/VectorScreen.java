@@ -123,10 +123,12 @@ public final class VectorScreen extends Screen {
     private void renderSettings(DrawContext c, int x, int y) {
         drawLine(c, "ИНДИКАТОР ЗАПИСИ", VectorConfig.showHud ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН", x, y);
         drawLine(c, "УВЕДОМЛЕНИЯ", VectorConfig.notifications ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 31);
-        drawLine(c, "ЯЗЫК ИНТЕРФЕЙСА", VectorConfig.language.toUpperCase(), x, y + 62);\n        drawLine(c, "ОБРАЩЕНИЕ", addressLabel(), x, y + 93);
+        drawLine(c, "ЯЗЫК ИНТЕРФЕЙСА", VectorConfig.language.toUpperCase(), x, y + 62);
+        drawLine(c, "ОБРАЩЕНИЕ", addressLabel(), x, y + 93);
         drawButton(c, x, y + 103, 300, 27, "ПЕРЕКЛЮЧИТЬ ИНДИКАТОР");
         drawButton(c, x, y + 137, 300, 27, "ПЕРЕКЛЮЧИТЬ УВЕДОМЛЕНИЯ");
-        drawButton(c, x, y + 171, 300, 27, "СМЕНИТЬ ЯЗЫК");\n        drawButton(c, x, y + 205, 300, 27, "СМЕНИТЬ ФОРМУ ОБРАЩЕНИЯ");
+        drawButton(c, x, y + 171, 300, 27, "СМЕНИТЬ ЯЗЫК");
+        drawButton(c, x, y + 205, 300, 27, "СМЕНИТЬ ФОРМУ ОБРАЩЕНИЯ");
     }
 
     private void drawModule(DrawContext c, String name, String state, boolean ready) {
@@ -156,7 +158,12 @@ public final class VectorScreen extends Screen {
         c.drawText(textRenderer, Text.literal(value), x + 9, y + 9, 0xFFFFFFFF, false);
     }
 
-    private String addressLabel() {\n        return "master".equals(VectorConfig.addressStyle) ? "ГОСПОДИН"\n                : "mistress".equals(VectorConfig.addressStyle) ? "ГОСПОЖА" : "НЕЙТРАЛЬНО";\n    }\n\n    private String aiStatus() {
+    private String addressLabel() {
+        return "master".equals(VectorConfig.addressStyle) ? "ГОСПОДИН"
+                : "mistress".equals(VectorConfig.addressStyle) ? "ГОСПОЖА" : "НЕЙТРАЛЬНО";
+    }
+
+    private String aiStatus() {
         if (!VectorConfig.aiEnabled) return "ВЫКЛЮЧЕН";
         if (VectorConfig.aiApiKey == null || VectorConfig.aiApiKey.isBlank()) return "НУЖЕН API-КЛЮЧ";
         return "НАСТРОЕН";
@@ -225,7 +232,11 @@ public final class VectorScreen extends Screen {
         if (tab == Tab.SETTINGS) {
             if (inside(mouseX, mouseY, x, y + 103, x + 300, y + 130)) VectorConfig.showHud = !VectorConfig.showHud;
             else if (inside(mouseX, mouseY, x, y + 137, x + 300, y + 164)) VectorConfig.notifications = !VectorConfig.notifications;
-            else if (inside(mouseX, mouseY, x, y + 171, x + 300, y + 198)) VectorConfig.language = VectorConfig.language.equals("ru") ? "en" : "ru";\n            else if (inside(mouseX, mouseY, x, y + 205, x + 300, y + 232)) {\n                VectorConfig.addressStyle = "neutral".equals(VectorConfig.addressStyle) ? "master"\n                        : "master".equals(VectorConfig.addressStyle) ? "mistress" : "neutral";\n            }
+            else if (inside(mouseX, mouseY, x, y + 171, x + 300, y + 198)) VectorConfig.language = VectorConfig.language.equals("ru") ? "en" : "ru";
+            else if (inside(mouseX, mouseY, x, y + 205, x + 300, y + 232)) {
+                VectorConfig.addressStyle = "neutral".equals(VectorConfig.addressStyle) ? "master"
+                        : "master".equals(VectorConfig.addressStyle) ? "mistress" : "neutral";
+            }
             else return super.mouseClicked(mouseX, mouseY, button);
             VectorConfig.save();
             return true;
