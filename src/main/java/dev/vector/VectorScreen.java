@@ -16,7 +16,9 @@ public final class VectorScreen extends Screen {
     private int panelX, panelY, panelWidth, panelHeight;
     private String keyDraft = "";
     private String modelDraft = "";
-    private boolean keyFocused, modelFocused, ttsKeyFocused;
+    private String groqKeyDraft = "";
+    private String geminiKeyDraft = "";
+    private boolean keyFocused, modelFocused, ttsKeyFocused, groqKeyFocused, geminiKeyFocused;
     private long openedAt = System.currentTimeMillis();
     private long tabChangedAt = openedAt;
     private int moduleY;
@@ -218,18 +220,19 @@ public final class VectorScreen extends Screen {
     }
     private void renderAI(DrawContext c, int x, int y, int accent) {
         drawLine(c, "ПОДКЛЮЧЕНИЕ", aiStatus(), x, y);
-        drawButton(c, x, y + 27, 330, 27, "ПРОВАЙДЕР: " + VectorConfig.aiProvider.toUpperCase() + "  /  СМЕНИТЬ", accent);
+        drawButton(c, x, y + 27, 330, 27, "ОСНОВНАЯ СЕТЬ: " + VectorConfig.aiProvider.toUpperCase() + "  /  СМЕНИТЬ", accent);
         c.drawText(textRenderer, Text.literal("МОДЕЛЬ"), x, y + 66, 0xFFE2EDF4, false);
-        drawInput(c, x, y + 80, 330, 27, modelDraft, modelFocused);
-        c.drawText(textRenderer, Text.literal("API-КЛЮЧ"), x, y + 119, 0xFFE2EDF4, false);
-        String savedKey = "gemini".equals(VectorConfig.aiProvider) ? VectorConfig.geminiApiKey : VectorConfig.groqApiKey;
-        String keyLabel = keyDraft.isEmpty() ? (savedKey == null || savedKey.isEmpty()
-                ? "Нажми и введи API-ключ" : "Ключ сохранён — введи новый для замены") : "•".repeat(Math.min(keyDraft.length(), 38));
-        drawInput(c, x, y + 133, 330, 27, keyLabel, keyFocused);
-        drawButton(c, x, y + 174, 158, 28, "СОХРАНИТЬ", accent);
-        drawButton(c, x + 170, y + 174, 160, 28, VectorConfig.aiEnabled ? "ОТКЛЮЧИТЬ ИИ" : "ВКЛЮЧИТЬ ИИ", accent);
-        c.drawText(textRenderer, Text.literal("Ключ хранится локально в config/vector/config.json."), x, y + 216, 0xFFD0DFE9, false);
-        c.drawText(textRenderer, Text.literal("Groq: console.groq.com  •  Gemini: aistudio.google.com"), x, y + 231, 0xFFB5C9D8, false);
+        drawInput(c, x, y + 80, 330, 25, modelDraft, modelFocused);
+        c.drawText(textRenderer, Text.literal("GROQ API KEY"), x, y + 117, 0xFFE2EDF4, false);
+        String groqLabel = groqKeyDraft.isEmpty() ? (VectorConfig.groqApiKey.isBlank() ? "Вставь ключ Groq" : "Ключ Groq сохранён") : "•".repeat(Math.min(groqKeyDraft.length(), 38));
+        drawInput(c, x, y + 130, 330, 25, groqLabel, groqKeyFocused);
+        c.drawText(textRenderer, Text.literal("GEMINI API KEY"), x, y + 164, 0xFFE2EDF4, false);
+        String geminiLabel = geminiKeyDraft.isEmpty() ? (VectorConfig.geminiApiKey.isBlank() ? "Вставь ключ Gemini" : "Ключ Gemini сохранён") : "•".repeat(Math.min(geminiKeyDraft.length(), 38));
+        drawInput(c, x, y + 177, 330, 25, geminiLabel, geminiKeyFocused);
+        drawButton(c, x, y + 215, 158, 27, "СОХРАНИТЬ КЛЮЧИ", accent);
+        drawButton(c, x + 170, y + 215, 160, 27, VectorConfig.aiEnabled ? "ОТКЛЮЧИТЬ ИИ" : "ВКЛЮЧИТЬ ИИ", accent);
+        drawButton(c, x, y + 252, 330, 25, "АВТОПЕРЕКЛЮЧЕНИЕ: " + (VectorConfig.aiAutoFallback ? "ВКЛ" : "ВЫКЛ"), accent);
+        c.drawText(textRenderer, Text.literal("Переключение при лимите / HTTP 429. Ключи хранятся локально."), x, y + 286, 0xFFB5C9D8, false);
     }
 
     private void renderModules(DrawContext c, int x, int y, int accent) {
