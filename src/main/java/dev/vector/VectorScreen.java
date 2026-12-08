@@ -160,8 +160,8 @@ public final class VectorScreen extends Screen {
                 c.fill(cx+xx,cy+yy,cx+xx+1,cy+yy+1,(alpha<<24)|(rr<<16)|(gg<<8)|bb);
             }
             if (yy%5==0) {
-                int half=(int)(edge*r);
-                c.fill(cx-half,cy+yy,cx+half,cy+yy+1,0x337DEBFF);
+                int lineHalf=(int)(edge*r);
+                c.fill(cx-lineHalf,cy+yy,cx+lineHalf,cy+yy+1,0x337DEBFF);
             }
         }
         // Curved meridian highlights give the sphere depth without a heavyweight 3D renderer.
