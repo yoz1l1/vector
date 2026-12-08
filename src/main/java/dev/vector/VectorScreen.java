@@ -487,31 +487,24 @@ public final class VectorScreen extends Screen {
             VectorConfig.voiceEnabled = !VectorConfig.voiceEnabled; VectorConfig.save(); playUiSound(); return true;
         }
         if (tab == Tab.VOICE) {
-            if (inside(mx, my, x, y + 165, x + 145, y + 191)) { bindingAction = "ptt"; return true; }
-            if (inside(mx, my, x + 155, y + 165, x + 300, y + 191)) { bindingAction = "menu"; return true; }
-            if (inside(mx, my, x, y + 246, x + 145, y + 272)) {
-                VectorConfig.ttsEnabled = !VectorConfig.ttsEnabled;
+            if (inside(mx,my,x,y+105,x+300,y+131)) { VectorConfig.voiceEnabled=!VectorConfig.voiceEnabled; VectorConfig.save(); playUiSound(); return true; }
+            if (inside(mx,my,x,y+139,x+145,y+165)) { bindingAction="ptt"; return true; }
+            if (inside(mx,my,x+155,y+139,x+300,y+165)) { bindingAction="menu"; return true; }
+            if (inside(mx,my,x,y+195,x+300,y+219)) {
+                VectorConfig.ttsEnabled=!VectorConfig.ttsEnabled;
                 if (!VectorConfig.ttsEnabled) VoiceOutput.stop();
+                else VoiceOutput.refreshVoices();
                 VectorConfig.save(); playUiSound(); return true;
             }
-            if (inside(mx, my, x + 155, y + 246, x + 300, y + 272)) {
-                java.util.List<String> voices = VoiceOutput.getVoices();
-                if (voices.isEmpty()) VoiceOutput.refreshVoices();
-                else {
-                    int current = voices.indexOf(VectorConfig.ttsVoice);
-                    VectorConfig.ttsVoice = current < 0 ? voices.get(0)
-                            : current >= voices.size() - 1 ? "" : voices.get(current + 1);
-                    VectorConfig.save();
-                }
-                playUiSound(); return true;
-            }
-            if (inside(mx, my, x, y + 281, x + 300, y + 307)) {
-                VoiceOutput.speak("Проверка голосового модуля V.E.C.T.O.R. Голосовая связь работает.");
-                return true;
-            }
-            if (inside(mx, my, x, y + 317, x + 300, y + 340)) {
-                sliderTarget = "tts"; setSliderValue(mx); VectorConfig.save(); return true;
-            }
+            if (inside(mx,my,x,y+229,x+108,y+255)) { VectorConfig.ttsVoice="aidar"; VectorConfig.save(); playUiSound(); return true; }
+            if (inside(mx,my,x+113,y+229,x+145,y+255)) { VoiceOutput.speakPreview("Привет. Я Айдар. Рад помочь.","aidar"); return true; }
+            if (inside(mx,my,x+155,y+229,x+263,y+255)) { VectorConfig.ttsVoice="baya"; VectorConfig.save(); playUiSound(); return true; }
+            if (inside(mx,my,x+268,y+229,x+300,y+255)) { VoiceOutput.speakPreview("Привет. Я Бая. Рада помочь.","baya"); return true; }
+            if (inside(mx,my,x,y+261,x+108,y+287)) { VectorConfig.ttsVoice="kseniya"; VectorConfig.save(); playUiSound(); return true; }
+            if (inside(mx,my,x+113,y+261,x+145,y+287)) { VoiceOutput.speakPreview("Привет. Я Ксения. Рада помочь.","kseniya"); return true; }
+            if (inside(mx,my,x+155,y+261,x+263,y+287)) { VectorConfig.ttsVoice="eugene"; VectorConfig.save(); playUiSound(); return true; }
+            if (inside(mx,my,x+268,y+261,x+300,y+287)) { VoiceOutput.speakPreview("Привет. Я Евгений. Рад помочь.","eugene"); return true; }
+            if (inside(mx,my,x,y+299,x+300,y+321)) { sliderTarget="tts"; setSliderValue(mx); VectorConfig.save(); return true; }
         }
         if (tab == Tab.AI) {
             keyFocused = inside(mx, my, x, y + 133, x + 330, y + 160);
