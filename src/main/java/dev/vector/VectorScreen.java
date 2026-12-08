@@ -91,8 +91,8 @@ public final class VectorScreen extends Screen {
             drawRounded(c, itemX, itemY, itemW, 33, 11, selected ? 0xFF527D94 : 0x66566F80);
             drawRounded(c, itemX + 1, itemY + 1, itemW - 2, 31, 10, fill);
             if (selected) {
-                drawRounded(c, itemX + 5, itemY + 7, 3, 19, 2, accent);
-                drawRounded(c, itemX + itemW - 9, itemY + 7, 2, 19, 1, 0x887DEBFF);
+                drawRounded(c, itemX + 2, itemY + 2, itemW - 4, 29, 9, 0xFF3D7894);
+                drawRounded(c, itemX + 3, itemY + 3, itemW - 6, 27, 8, fill);
             }
             String index = "0" + (i + 1);
             c.drawText(textRenderer, Text.literal(index), panelX + 25, ty + 3,
@@ -571,15 +571,24 @@ public final class VectorScreen extends Screen {
             }
             if (inside(mx, my, x, y + 112, x + 124, y + 140)) { bindingAction = "ptt"; return true; }
             if (inside(mx, my, x + 136, y + 112, x + 260, y + 140)) { bindingAction = "menu"; return true; }
-            if (inside(mx, my, rightX, y + 76, rightX + 270, y + 104)) {
+            if (inside(mx, my, x, y + 198, x + 260, y + 224)) {
+                VectorConfig.voiceGender = "female".equalsIgnoreCase(VectorConfig.voiceGender) ? "male" : "female";
+                VectorConfig.save(); playUiSound(); return true;
+            }
+            if (inside(mx, my, rightX, y + 46, rightX + 270, y + 74)) {
+                VectorConfig.ttsVoice = "ru_RU-irina-medium".equals(VectorConfig.ttsVoice)
+                        ? "ru_RU-dmitri-medium" : "ru_RU-irina-medium";
+                VectorConfig.save(); VoiceOutput.install(); playUiSound(); return true;
+            }
+            if (inside(mx, my, rightX, y + 82, rightX + 270, y + 110)) {
                 VoiceOutput.install(); playUiSound(); return true;
             }
-            if (inside(mx, my, rightX, y + 112, rightX + 270, y + 140)) {
+            if (inside(mx, my, rightX, y + 118, rightX + 270, y + 146)) {
                 VectorConfig.ttsEnabled = !VectorConfig.ttsEnabled;
                 if (!VectorConfig.ttsEnabled) VoiceOutput.stop();
                 VectorConfig.save(); playUiSound(); return true;
             }
-            if (inside(mx, my, rightX, y + 148, rightX + 270, y + 176)) {
+            if (inside(mx, my, rightX, y + 154, rightX + 270, y + 182)) {
                 if (!VectorConfig.ttsEnabled) {
                     VectorConfig.ttsEnabled = true;
                     VectorConfig.save();
@@ -587,7 +596,7 @@ public final class VectorScreen extends Screen {
                 VoiceOutput.speakPreview("Здравствуйте. Я VECTOR. Локальная озвучка Piper работает.", VectorConfig.ttsVoice);
                 playUiSound(); return true;
             }
-            if (inside(mx, my, rightX, y + 190, rightX + 270, y + 216)) {
+            if (inside(mx, my, rightX, y + 194, rightX + 270, y + 220)) {
                 sliderTarget = "tts"; setSliderValue(mx); VectorConfig.save(); return true;
             }
             return super.mouseClicked(mx, my, button);
