@@ -140,28 +140,49 @@ public final class VectorScreen extends Screen {
 
     private void drawOrb(DrawContext c, int cx, int cy, int accent) {
         long time = System.currentTimeMillis();
-        int r = 51;
-        c.fill(cx - r - 14, cy - 1, cx + r + 14, cy + 1, 0x443BBDD9);
-        c.fill(cx - 1, cy - r - 14, cx + 1, cy + r + 14, 0x443BBDD9);
-        for (int yy = -r; yy <= r; yy++) {
-            double ratio = Math.sqrt(Math.max(0, 1.0 - (double)(yy * yy) / (r * r)));
-            int half = (int)(ratio * r);
-            int shimmer = (int)(Math.sin(time / 330.0 + yy * 0.12) * 12);
-            int color = (0xFF << 24) | (((VectorConfig.accentColor >> 16 & 255) + shimmer) & 255) << 16
-                    | (((VectorConfig.accentColor >> 8 & 255) + shimmer) & 255) << 8
-                    | (VectorConfig.accentColor & 255);
-            c.fill(cx - half, cy + yy, cx + half, cy + yy + 1, color);
+        int r = 54;
+        c.fill(cx-r-18, cy-1, cx+r+18, cy+1, 0x223BBDD9);
+        c.fill(cx-1, cy-r-18, cx+1, cy+r+18, 0x223BBDD9);
+        int ar=(accent>>16)&255, ag=(accent>>8)&255, ab=accent&255;
+        for (int yy=-r; yy<=r; yy++) {
+            double ny=(double)yy/r;
+            double edge=Math.sqrt(Math.max(0.0,1.0-ny*ny));
+            int half=(int)(edge*r);
+            for (int xx=-half; xx<=half; xx++) {
+                double nx=(double)xx/r;
+                double light=Math.max(0.0,1.0-Math.sqrt((nx+0.34)*(nx+0.34)+(ny+0.38)*(ny+0.38))*0.92);
+                double shade=0.36+0.38*edge+0.30*light;
+                int shimmer=(int)(Math.sin(time/420.0+yy*0.09+xx*0.045)*7);
+                int rr=Math.max(0,Math.min(255,(int)(ar*shade)+shimmer));
+                int gg=Math.max(0,Math.min(255,(int)(ag*shade)+shimmer));
+                int bb=Math.max(0,Math.min(255,(int)(ab*shade)+shimmer));
+                int alpha=(int)(225+30*edge);
+                c.fill(cx+xx,cy+yy,cx+xx+1,cy+yy+1,(alpha<<24)|(rr<<16)|(gg<<8)|bb);
+            }
+            if (yy%5==0) {
+                int half=(int)(edge*r);
+                c.fill(cx-half,cy+yy,cx+half,cy+yy+1,0x337DEBFF);
+            }
         }
-        c.fill(cx - 27, cy - 23, cx + 18, cy + 18, 0x5539A7D1);
-        c.fill(cx - 17, cy - 31, cx + 9, cy - 24, 0x887DEBFF);
-        int orbit = (int)(time / 25L % 360L);
-        for (int i = 0; i < 3; i++) {
-            double a = Math.toRadians(orbit + i * 120);
-            int px = cx + (int)(Math.cos(a) * 64);
-            int py = cy + (int)(Math.sin(a) * 27);
-            c.fill(px - 2, py - 2, px + 3, py + 3, 0xFFFFFFFF);
+        // Curved meridian highlights give the sphere depth without a heavyweight 3D renderer.
+        for (int yy=-r+5; yy<r-4; yy+=2) {
+            double edge=Math.sqrt(Math.max(0.0,1.0-(double)(yy*yy)/(r*r)));
+            int arc=(int)(Math.cos((double)yy/r*1.35)*r*0.52);
+            int extent=(int)(edge*2);
+            c.fill(cx+arc,cy+yy,cx+arc+2,cy+yy+2,0x997DEBFF);
+            c.fill(cx-arc-1,cy+yy,cx-arc+1,cy+yy+2,0x557DEBFF);
         }
-        c.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xFFFFFFFF);
+        c.fill(cx-22,cy-30,cx+1,cy-27,0xAAE9FCFF);
+        c.fill(cx-30,cy-24,cx-24,cy-19,0x667DEBFF);
+        int orbit=(int)(time/22L%360L);
+        for(int ring=0;ring<3;ring++) {
+            double phase=Math.toRadians(orbit+ring*120);
+            int px=cx+(int)(Math.cos(phase)*(r+11));
+            int py=cy+(int)(Math.sin(phase)*(r*0.42+8));
+            c.fill(px-3,py-3,px+4,py+4,0x5539CFFF);
+            c.fill(px-1,py-1,px+2,py+2,0xFFFFFFFF);
+        }
+        c.fill(cx-3,cy-3,cx+4,cy+4,0xFFFFFFFF);
     }
 
     private void renderVoice(DrawContext c, int x, int y, int accent) {
