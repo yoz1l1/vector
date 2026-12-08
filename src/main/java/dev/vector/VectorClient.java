@@ -15,15 +15,24 @@ import java.nio.file.Path;
 
 public final class VectorClient implements ClientModInitializer {
     private static KeyBinding pushToTalkKey;
+    private static KeyBinding menuKey;
     private static boolean recording;
     private VoiceInput voiceInput;
 
     @Override
     public void onInitializeClient() {
+        VectorConfig.load(FabricLoader.getInstance().getConfigDir());
+
         pushToTalkKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.vector.push_to_talk",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_V,
+                "category.vector"
+        ));
+        menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.vector.open_menu",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_J,
                 "category.vector"
         ));
 
@@ -44,7 +53,12 @@ public final class VectorClient implements ClientModInitializer {
                 }));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            boolean pressed = pushToTalkKey.isPressed();
+            while (menuKey.wasPressed()) {
+                if (client.currentScreen == null) client.setScreen(new VectorScreen());
+                else if (client.currentScreen instanceof VectorScreen) client.setScreen(null);
+            }
+
+            boolean pressed = VectorConfig.voiceEnabled && client.currentScreen == null && pushToTalkKey.isPressed();
             if (pressed && !recording) {
                 recording = true;
                 voiceInput.start();
@@ -55,12 +69,12 @@ public final class VectorClient implements ClientModInitializer {
         });
 
         HudRenderCallback.EVENT.register((drawContext, tickDelta) -> {
-            if (recording) {
+            if (recording && VectorConfig.showHud) {
                 String label = "VECTOR • RECORDING";
                 int x = 10;
                 int y = 10;
                 int width = MinecraftClient.getInstance().textRenderer.getWidth(label) + 12;
-                drawContext.fill(x, y, x + width, y + 18, 0xCC8B2020);
+                drawContext.fill(x, y, x + width, y + 18, 0xCC123C58);
                 drawContext.drawText(MinecraftClient.getInstance().textRenderer,
                         Text.literal(label), x + 6, y + 5, 0xFFFFFFFF, false);
             }
