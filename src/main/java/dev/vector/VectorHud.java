@@ -158,4 +158,18 @@ public final class VectorHud {
         }
         context.getMatrices().pop();
         context.disableScissor();
+    }
 
+    private static void rounded(DrawContext c, int x, int y, int w, int h, int radius, int color) {
+        int r = Math.min(radius, Math.min(w, h) / 2);
+        for (int row = 0; row < h; row++) {
+            int inset = 0;
+            if (row < r) inset = r - 1 - (int)Math.floor(Math.sqrt(r*r - (r-row-0.5)*(r-row-0.5)));
+            else if (row >= h-r) {
+                int d = row-(h-r);
+                inset = r - 1 - (int)Math.floor(Math.sqrt(r*r - (d+0.5)*(d+0.5)));
+            }
+            c.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
+        }
+    }
+}
