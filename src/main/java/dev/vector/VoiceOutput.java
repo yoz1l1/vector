@@ -14,6 +14,7 @@ public final class VoiceOutput {
     private static volatile List<String> voices = Collections.emptyList();
     private static volatile String lastError = "";
     private static volatile Process activeSpeech;
+    private static final Object SPEECH_LOCK = new Object();
 
     private VoiceOutput() {}
 
@@ -62,15 +63,18 @@ public final class VoiceOutput {
         int volume = Math.max(0, Math.min(100, Math.round(VectorConfig.ttsVolume * 100f)));
         Thread worker = new Thread(() -> {
             try {
-                stop();
                 String script = "$ErrorActionPreference='Stop'; "
                         + "Add-Type -AssemblyName System.Speech; "
                         + "$s=New-Object System.Speech.Synthesis.SpeechSynthesizer; "
                         + "$s.Volume=" + volume + "; "
                         + (selectedVoice.isBlank() ? "" : "$s.SelectVoice('" + psQuote(selectedVoice) + "'); ")
                         + "$s.Speak('" + psQuote(safeText) + "'); $s.Dispose()";
-                Process process = startPowerShell(script);
-                activeSpeech = process;
+                Process process;
+                synchronized (SPEECH_LOCK) {
+                    stopLocked();
+                    process = startPowerShell(script);
+                    activeSpeech = process;
+                }
                 if (!process.waitFor(90, TimeUnit.SECONDS)) {
                     process.destroyForcibly();
                     throw new IllegalStateException("Озвучка превысила лимит времени.");
@@ -84,7 +88,9 @@ public final class VoiceOutput {
             } catch (Exception exception) {
                 lastError = "Ошибка TTS: " + message(exception);
             } finally {
-                activeSpeech = null;
+                synchronized (SPEECH_LOCK) {
+                    if (activeSpeech != null && !activeSpeech.isAlive()) activeSpeech = null;
+                }
             }
         }, "VECTOR-TTS-Speech");
         worker.setDaemon(true);
@@ -92,6 +98,12 @@ public final class VoiceOutput {
     }
 
     public static void stop() {
+        synchronized (SPEECH_LOCK) {
+            stopLocked();
+        }
+    }
+
+    private static void stopLocked() {
         Process process = activeSpeech;
         if (process != null && process.isAlive()) process.destroyForcibly();
         activeSpeech = null;
