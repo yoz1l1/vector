@@ -90,7 +90,7 @@ public final class GameAgent {
         if (element instanceof NbtCompound compound) {
             if (compound.contains("id", NbtElement.STRING_TYPE)
                     && (compound.contains("Count", NbtElement.BYTE_TYPE)
-                    || compound.contains("count", NbtElement.NUMBER_TYPE))) {
+                    || compound.contains("count"))) {
                 String rawId = compound.getString("id");
                 Identifier id = Identifier.tryParse(rawId);
                 if (id != null && Registries.ITEM.containsId(id)) {
