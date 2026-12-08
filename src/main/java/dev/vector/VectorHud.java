@@ -24,7 +24,7 @@ public final class VectorHud {
 
     public static void render(DrawContext context) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || client.options == null || !client.options.hudHidden) return;
+        if (client.player == null || client.options == null || client.options.hudHidden) return;
         if (System.currentTimeMillis() > visibleUntil || (request.isBlank() && response.isBlank())) return;
         int screenWidth = context.getScaledWindowWidth();
         int screenHeight = context.getScaledWindowHeight();
