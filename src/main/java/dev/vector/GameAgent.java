@@ -45,7 +45,7 @@ public final class GameAgent {
 
     private static String inventorySnapshot(MinecraftClient client) {
         if (client.player == null) return "Инвентарь недоступен.";
-        StringBuilder out = new StringBuilder("ИНВЕНТАРЬ И ВЛОЖЕННЫЕ ПРЕДМЕТЫ:\\n");
+        StringBuilder out = new StringBuilder("ИНВЕНТАРЬ И ВЛОЖЕННЫЕ ПРЕДМЕТЫ:\n");
         for (int i = 0; i < client.player.getInventory().size(); i++) {
             ItemStack stack = client.player.getInventory().getStack(i);
             if (stack.isEmpty()) continue;
@@ -53,7 +53,7 @@ public final class GameAgent {
         }
 
         if (client.player.currentScreenHandler != client.player.playerScreenHandler) {
-            out.append("\\nОТКРЫТЫЙ ЭКРАН КОНТЕЙНЕРА (только просмотр, игрок открыл его сам):\\n");
+            out.append("\nОТКРЫТЫЙ ЭКРАН КОНТЕЙНЕРА (только просмотр, игрок открыл его сам):\n");
             int containerSlot = 0;
             for (Slot slot : client.player.currentScreenHandler.slots) {
                 if (slot.inventory == client.player.getInventory()) continue;
@@ -61,9 +61,9 @@ public final class GameAgent {
                 if (!stack.isEmpty()) appendStack(out, stack, "container_slot=" + containerSlot, true);
                 containerSlot++;
             }
-            if (containerSlot == 0) out.append("Внешние слоты контейнера не обнаружены.\\n");
+            if (containerSlot == 0) out.append("Внешние слоты контейнера не обнаружены.\n");
         } else {
-            out.append("\\nКонтейнер не открыт. Я не открываю сундуки самостоятельно.\\n");
+            out.append("\nКонтейнер не открыт. Я не открываю сундуки самостоятельно.\n");
         }
         out.append("Выбранный слот хотбара: ").append(client.player.getInventory().selectedSlot);
         return out.toString();
@@ -78,7 +78,7 @@ public final class GameAgent {
                 .append("; damage=").append(stack.getDamage()).append("/").append(stack.getMaxDamage())
                 .append("; enchanted=").append(stack.hasEnchantments());
         if (stack.hasCustomName()) out.append("; custom_name=true");
-        out.append('\\n');
+        out.append('\n');
         if (inspectNested && stack.hasNbt()) {
             NbtCompound nbt = stack.getNbt();
             if (nbt != null) appendNestedItems(out, nbt, location + "/contents", 0);
@@ -99,7 +99,7 @@ public final class GameAgent {
                     out.append("  nested_item at ").append(path)
                             .append("; id=").append(id)
                             .append("; name=").append(Registries.ITEM.get(id).getName().getString())
-                            .append("; count=").append(count).append('\\n');
+                            .append("; count=").append(count).append('\n');
                 }
             }
             for (String key : compound.getKeys()) {
