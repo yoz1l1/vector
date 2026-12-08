@@ -12,32 +12,22 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
-/** Sends recognized text (never microphone audio) to the selected AI provider. */
+/** Sends recognized text (never microphone audio) to the configured AI providers. */
 public final class AIService {
     private static final String SYSTEM_PROMPT =
-            "Ты V.E.C.T.O.R. — ИИ-помощник Minecraft. Представляйся как V.E.C.T.O.R. — ИИ-помощник, если это уместно. " +
-            "Обращение к игроку: " + ("master".equals(VectorConfig.addressStyle) ? "господин" : "mistress".equals(VectorConfig.addressStyle) ? "госпожа" : "нейтральное, без гендерного титула") + ". Используй выбранный титул естественно, когда обращаешься к игроку; не вставляй его механически в каждое предложение. " +
-            "Отвечай предельно кратко: обычно одно предложение, максимум два и не более 160 символов. Не повторяй представление в каждом ответе. Если уместно при первом приветствии скажи: «Я V.E.C.T.O.R. — ИИ-помощник». Не добавляй длинные вступления и повтор запроса. " +
+            "Ты V.E.C.T.O.R. — ИИ-помощник Minecraft. Отвечай кратко: обычно одно предложение, максимум два и не более 160 символов. " +
+            "Пол игрока для грамматических форм: " + ("female".equalsIgnoreCase(VectorConfig.voiceGender) ? "женский" : "мужской") + ". Не используй титулы и обращения вроде господин/госпожа. " +
             "Ты НЕ управляешь перемещением или камерой персонажа. Ходьба, бег, прыжки, приседание, поворот камеры/прицела, атака мобов, смена перспективы и любые похожие действия ЗАПРЕЩЕНЫ. " +
-            "Единственное разрешённое взаимодействие с миром — строго ограниченная операция с шалкером из инвентаря: поставить его на ближайшую свободную безопасную позицию рядом с игроком, открыть, перенести один найденный предмет и забрать шалкер обратно. Не ставь другие блоки, не ломай другие блоки и не взаимодействуй с другими объектами. " +
-            "Разрешено анализировать инвентарь, выбирать предмет хотбара, переносить предмет в руку и быстро перемещать предметы между собственным инвентарём и открытым игроком контейнером. " +
-            "Для обычного общения, вопросов или запрещённой просьбы верни один JSON-объект с mode=chat и message=ответ. " +
-            "Для разрешённого действия верни JSON с mode=inventory, message=краткий результат и actions — массив действий. " +
-            "Допустимые действия: select_slot со slot от 0 до 8; swap_to_hand со slot от 0 до 35; quick_move со screen_slot; move_stack с from_screen_slot и to_screen_slot; drop_item с item_name, scope (inventory/open_container/both) и whole_stack (true/false); open_shulker с shulker_slot, item_name и необязательными target_slot (0..35) или to_hand=true. " +
-            "Пример структуры: mode inventory; actions содержит action select_slot и slot 2. " +
-            "При оценке ценности предметов учитывай ID/тип, имя, редкость Minecraft, количество, прочность, " +
-            "зачарования и пользовательское имя. Учитывай практическую ценность для выживания, а не выдуманную рыночную цену. " +
-            "Для запроса взять самый ценный предмет выбери подходящий слот из снимка инвентаря и объясни критерии. " +
-            "Анализируй также вложенные предметы в шалкерах и других контейнерах, если их содержимое записано в NBT и передано в контексте. " +
-            "Если игрок сам открыл сундук, бочку, шалкер или другой контейнер, анализируй его слоты из снимка. " +
-            "Фраза положи в руку означает swap_to_hand: поменяй указанный player_slot с текущим активным слотом хотбара, не выбирай другой слот. Для quick_move и move_stack используй только screen_slot из текущего интерфейса. Для извлечения предмета из шалкера, который лежит в инвентаре, используй open_shulker: shulker_slot бери из снимка player_slot; item_name указывай точным именем или ID вложенного предмета. Если игрок просит достать всё содержимое, используй item_name=\"*\"; операция перенесёт все доступные стаки, а то, что не поместится, останется в шалкере; если игрок назвал конкретный слот, передай target_slot, если сказал в руку — to_hand=true, иначе оставь оба поля назначения пустыми для первого свободного слота. " +
-            "Для выброса используй drop_item только по точному display name или registry ID из снимка. По умолчанию scope=inventory и whole_stack=false (один предмет). Если игрок явно просит выбросить весь стак — whole_stack=true. Для открытого контейнера scope=open_container; both — только если игрок прямо просит из обоих мест. " +
-            "Модовые рюкзаки с нестандартным хранилищем могут быть недоступны без отдельного адаптера; не утверждай, что просмотрел их, если данных нет. " +
-            "Не открывай обычные сундуки и не взаимодействуй с блоками, кроме описанной операции open_shulker. Не пытайся редактировать NBT напрямую. Если шалкер нельзя безопасно поставить или сервер не разрешает открытие/изъятие, честно сообщи об этом. " +
-            "Не выдумывай описание, характеристики или содержимое сумок, которых нет в переданных данных. " +
-            "Если информации недостаточно, честно скажи об этом. " +
-            "Никогда не отправляй сообщение на серверный чат без отдельной явной просьбы. " +
-            "Возвращай только корректный JSON, без Markdown и без текста до или после него.";
+            "Разрешено анализировать инвентарь, выбирать предмет хотбара, переносить предмет в руку и перемещать предметы между собственным инвентарём и открытым игроком контейнером. " +
+            "Для обычного общения, вопросов или запрещённой просьбы верни JSON с mode=chat и message=ответ. Для разрешённого действия верни JSON с mode=inventory, message и actions. " +
+            "Допустимые действия: select_slot со slot 0..8; swap_to_hand со slot 0..35; quick_move со screen_slot; move_stack с from_screen_slot и to_screen_slot; drop_item с item_name, scope и whole_stack; open_bag с bag_slot, item_name и необязательными target_slot (0..35) или to_hand=true. " +
+            "Для сумки на основе предмета используй open_bag: VECTOR должен активировать предмет сумки правым кликом из хотбара и дождаться открытия интерфейса сервером. Не ставь предмет сумки как блок и не редактируй NBT или bags:bag-storage напрямую. После открытия интерфейса ищи предмет в его слотах и перемещай его стандартными действиями контейнера. " +
+            "Содержимое сумки можно считать подтверждённым только после открытия серверного интерфейса. Если сервер не открыл GUI, сообщи об этом и не выдумывай содержимое. " +
+            "Для запроса достать всё из сумки укажи item_name=\"*\"; предметы перемещаются QUICK_MOVE, оставшиеся при нехватке места остаются в сумке. Для конкретного предмета используй точное имя или registry ID из открытого интерфейса. " +
+            "Для шалкеров в инвентаре не используй автоматическую установку и ломание блока без отдельного разрешения пользователя. Анализируй вложенные NBT-данные только как справочную информацию. " +
+            "Для фразы положи в руку используй toHand=true и сохрани прежний предмет из активной руки в свободный слот. " +
+            "Для выброса используй drop_item только по точному display name или registry ID; по умолчанию scope=inventory и whole_stack=false. " +
+            "Не отправляй сообщения в серверный чат без отдельной явной просьбы. Возвращай только корректный JSON без Markdown.";
 
     private AIService() {}
 
@@ -45,12 +35,24 @@ public final class AIService {
                            java.util.function.Consumer<String> onError) {
         Thread worker = new Thread(() -> {
             try {
-                if (!VectorConfig.aiEnabled || VectorConfig.aiApiKey == null || VectorConfig.aiApiKey.isBlank()) {
-                    throw new IllegalStateException("ИИ не настроен. Открой J → ИИ и добавь API-ключ.");
+                if (!VectorConfig.aiEnabled) throw new IllegalStateException("ИИ отключён. Включи его в меню VECTOR.");
+                String primary = "gemini".equalsIgnoreCase(VectorConfig.aiProvider) ? "gemini" : "groq";
+                String answer;
+                String used = primary;
+                try {
+                    answer = request(primary, userText);
+                } catch (ApiException first) {
+                    String secondary = "groq".equals(primary) ? "gemini" : "groq";
+                    String secondaryKey = apiKey(secondary);
+                    if (VectorConfig.aiAutoFallback && first.isQuotaFailure() && !secondaryKey.isBlank()) {
+                        answer = request(secondary, userText);
+                        used = secondary;
+                    } else {
+                        throw first;
+                    }
                 }
-                String answer = "gemini".equalsIgnoreCase(VectorConfig.aiProvider)
-                        ? askGemini(userText) : askGroq(userText);
                 if (answer == null || answer.isBlank()) throw new IllegalStateException("ИИ вернул пустой ответ.");
+                if (!used.equals(primary)) VectorHud.setProviderNotice("Лимит " + primary.toUpperCase() + " исчерпан — переключено на " + used.toUpperCase());
                 onSuccess.accept(answer.trim());
             } catch (Exception e) {
                 onError.accept(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
@@ -60,10 +62,21 @@ public final class AIService {
         worker.start();
     }
 
-    private static String askGroq(String prompt) throws Exception {
+    private static String apiKey(String provider) {
+        return "gemini".equals(provider) ? safe(VectorConfig.geminiApiKey) : safe(VectorConfig.groqApiKey);
+    }
+
+    private static String request(String provider, String prompt) throws Exception {
+        String key = apiKey(provider);
+        if (key.isBlank()) throw new IllegalStateException("Не задан API-ключ " + provider.toUpperCase() + ".");
+        return "gemini".equals(provider) ? askGemini(prompt, key) : askGroq(prompt, key);
+    }
+
+    private static String safe(String value) { return value == null ? "" : value.trim(); }
+
+    private static String askGroq(String prompt, String key) throws Exception {
         JsonObject body = new JsonObject();
-        body.addProperty("model", VectorConfig.aiModel == null || VectorConfig.aiModel.isBlank()
-                ? "openai/gpt-oss-120b" : VectorConfig.aiModel);
+        body.addProperty("model", safe(VectorConfig.groqModel).isBlank() ? "openai/gpt-oss-120b" : VectorConfig.groqModel);
         body.addProperty("temperature", 0.7);
         JsonArray messages = new JsonArray();
         JsonObject system = new JsonObject();
@@ -75,17 +88,14 @@ public final class AIService {
         user.addProperty("content", prompt);
         messages.add(user);
         body.add("messages", messages);
-
-        JsonObject response = postJson("https://api.groq.com/openai/v1/chat/completions",
-                body, "Bearer " + VectorConfig.aiApiKey);
+        JsonObject response = postJson("https://api.groq.com/openai/v1/chat/completions", body, "Bearer " + key);
         return response.getAsJsonArray("choices").get(0).getAsJsonObject()
                 .getAsJsonObject("message").get("content").getAsString();
     }
 
-    private static String askGemini(String prompt) throws Exception {
-        String model = VectorConfig.aiModel == null || VectorConfig.aiModel.isBlank()
-                ? "gemini-2.5-flash" : VectorConfig.aiModel;
-        String key = URLEncoder.encode(VectorConfig.aiApiKey, StandardCharsets.UTF_8);
+    private static String askGemini(String prompt, String key) throws Exception {
+        String model = safe(VectorConfig.geminiModel).isBlank() ? "gemini-2.5-flash" : VectorConfig.geminiModel;
+        String encodedKey = URLEncoder.encode(key, StandardCharsets.UTF_8);
         JsonObject body = new JsonObject();
         JsonObject instruction = new JsonObject();
         JsonArray systemParts = new JsonArray();
@@ -94,7 +104,6 @@ public final class AIService {
         systemParts.add(systemText);
         instruction.add("parts", systemParts);
         body.add("systemInstruction", instruction);
-
         JsonArray contents = new JsonArray();
         JsonObject content = new JsonObject();
         content.addProperty("role", "user");
@@ -105,9 +114,8 @@ public final class AIService {
         content.add("parts", parts);
         contents.add(content);
         body.add("contents", contents);
-
         JsonObject response = postJson("https://generativelanguage.googleapis.com/v1beta/models/"
-                + model + ":generateContent?key=" + key, body, null);
+                + model + ":generateContent?key=" + encodedKey, body, null);
         return response.getAsJsonArray("candidates").get(0).getAsJsonObject()
                 .getAsJsonObject("content").getAsJsonArray("parts").get(0)
                 .getAsJsonObject().get("text").getAsString();
@@ -124,48 +132,41 @@ public final class AIService {
         byte[] data = body.toString().getBytes(StandardCharsets.UTF_8);
         connection.setFixedLengthStreamingMode(data.length);
         try (OutputStream out = connection.getOutputStream()) { out.write(data); }
-
         int status = connection.getResponseCode();
-        InputStream stream;
-        try {
-            stream = status >= 200 && status < 300
-                    ? connection.getInputStream() : connection.getErrorStream();
-        } catch (Exception ignored) {
-            stream = connection.getErrorStream();
-        }
-
+        InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        if (stream != null) {
-            try (InputStream in = stream) {
-                in.transferTo(bytes);
-            }
-        }
+        if (stream != null) try (InputStream in = stream) { in.transferTo(bytes); }
         String raw = bytes.toString(StandardCharsets.UTF_8);
         connection.disconnect();
-
-        if (raw.isBlank()) {
-            if (status < 200 || status >= 300) {
-                throw new IllegalStateException("Ошибка API (HTTP " + status
-                        + "): сервер не вернул описание ошибки. Проверь API-ключ, модель и доступ к API.");
-            }
-            throw new IllegalStateException("API вернул пустой ответ (HTTP " + status + ").");
-        }
-
-        JsonObject json;
-        try {
-            json = JsonParser.parseString(raw).getAsJsonObject();
-        } catch (Exception parseError) {
-            throw new IllegalStateException("Не удалось разобрать ответ API (HTTP " + status
-                    + "): " + raw.substring(0, Math.min(raw.length(), 300)));
-        }
         if (status < 200 || status >= 300) {
-            String message = "HTTP " + status;
-            if (json.has("error") && json.get("error").isJsonObject()
-                    && json.getAsJsonObject("error").has("message")) {
-                message = json.getAsJsonObject("error").get("message").getAsString();
-            }
-            throw new IllegalStateException("Ошибка API (" + status + "): " + message);
+            String message = raw.isBlank() ? "сервер не вернул описание ошибки" : raw.substring(0, Math.min(raw.length(), 900));
+            try {
+                JsonObject json = JsonParser.parseString(raw).getAsJsonObject();
+                if (json.has("error")) {
+                    if (json.get("error").isJsonObject() && json.getAsJsonObject("error").has("message"))
+                        message = json.getAsJsonObject("error").get("message").getAsString();
+                    else message = json.get("error").toString();
+                }
+            } catch (Exception ignored) {}
+            throw new ApiException(status, message);
         }
-        return json;
+        if (raw.isBlank()) throw new IllegalStateException("API вернул пустой ответ (HTTP " + status + ").");
+        try { return JsonParser.parseString(raw).getAsJsonObject(); }
+        catch (Exception e) { throw new IllegalStateException("Не удалось разобрать ответ API (HTTP " + status + ")."); }
+    }
+
+    private static final class ApiException extends Exception {
+        private final int status;
+        private final String detail;
+        private ApiException(int status, String detail) {
+            super("Ошибка API (HTTP " + status + "): " + detail);
+            this.status = status;
+            this.detail = detail == null ? "" : detail.toLowerCase(java.util.Locale.ROOT);
+        }
+        private boolean isQuotaFailure() {
+            return status == 429 || detail.contains("resource_exhausted") || detail.contains("quota")
+                    || detail.contains("rate limit") || detail.contains("rate_limit")
+                    || detail.contains("too many requests");
+        }
     }
 }
