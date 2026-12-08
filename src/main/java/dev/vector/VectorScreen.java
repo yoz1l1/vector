@@ -447,6 +447,18 @@ public final class VectorScreen extends Screen {
                 net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
     }
 
+    private void playPreviewClickSound() {
+        if (client == null) return;
+        Identifier event = switch (VectorConfig.clickSound) {
+            case "soft" -> Identifier.of("minecraft", "block.note_block.hat");
+            case "click" -> Identifier.of("minecraft", "ui.button.click");
+            default -> Identifier.of("minecraft", "block.amethyst_block.chime");
+        };
+        float pitch = "digital".equals(VectorConfig.clickSound) ? 1.35f : 1.0f;
+        client.getSoundManager().play(new PositionedSoundInstance(event, SoundCategory.MASTER,
+                VectorConfig.soundVolume, pitch, Random.create(), false, 0,
+                net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
+    }
     private void playPreviewStartSound() {
         if (client == null) return;
         Identifier event = switch (VectorConfig.voiceStartSound) {
@@ -503,6 +515,7 @@ public final class VectorScreen extends Screen {
             if (inside(mx,my,x+155,y+261,x+263,y+287)) { VectorConfig.ttsVoice="eugene"; VectorConfig.save(); playUiSound(); return true; }
             if (inside(mx,my,x+268,y+261,x+300,y+287)) { VoiceOutput.speakPreview("Привет. Я Евгений. Рад помочь.","eugene"); return true; }
             if (inside(mx,my,x,y+299,x+300,y+321)) { sliderTarget="tts"; setSliderValue(mx); VectorConfig.save(); return true; }
+            if (inside(mx,my,x+160,y+322,x+300,y+344)) { VoiceOutput.refreshVoices(); return true; }
         }
         if (tab == Tab.AI) {
             keyFocused = inside(mx, my, x, y + 133, x + 330, y + 160);
