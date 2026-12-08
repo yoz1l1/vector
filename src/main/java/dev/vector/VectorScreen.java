@@ -201,6 +201,9 @@ public final class VectorScreen extends Screen {
         drawButton(c, x + 155, y + 246, 145, 26, "СМЕНИТЬ ГОЛОС", accent);
         drawButton(c, x, y + 281, 300, 26, "ПРОВЕРИТЬ ЗВУЧАНИЕ", accent);
         drawSlider(c, x, y + 317, 300, "ГРОМКОСТЬ TTS", VectorConfig.ttsVolume);
+        c.drawText(textRenderer, Text.literal(VoiceOutput.getLastError().isBlank()
+                ? "Озвучка Windows работает локально, без облака."
+                : VoiceOutput.getLastError()), x, y + 341, 0xFFBFD0DC, false);
     }
 
     private String currentVoiceLabel() {
