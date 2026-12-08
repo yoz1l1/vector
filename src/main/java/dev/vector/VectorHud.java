@@ -99,50 +99,63 @@ public final class VectorHud {
 
         int sw = context.getScaledWindowWidth();
         int sh = context.getScaledWindowHeight();
-        int panelWidth = Math.min(318, sw - 20);
+        int panelWidth = Math.min(224, sw - 18);
         if (panelWidth < 150) return;
-        int textWidth = panelWidth - 24;
+        int textWidth = panelWidth - 28;
         List<net.minecraft.text.OrderedText> req = request.isBlank()
                 ? new ArrayList<>() : client.textRenderer.wrapLines(Text.literal(request), textWidth);
         List<net.minecraft.text.OrderedText> res = response.isBlank()
                 ? new ArrayList<>() : client.textRenderer.wrapLines(Text.literal(response), textWidth);
 
-        int maxTextLines = 4;
+        int maxLines = 3;
         int total = req.size() + res.size();
-        int shown = Math.min(total, maxTextLines);
-        int lineHeight = 10;
-        int panelHeight = 27 + shown * lineHeight;
-        int x = sw - panelWidth - 12;
-        int y = Math.max(8, sh - panelHeight - 54);
-        float fade = MathHelper.clamp((visibleUntil - now) / 550.0f, 0.0f, 1.0f);
-        int a = MathHelper.clamp((int)(232 * fade), 0, 232);
-        int edge = MathHelper.clamp((int)(245 * fade), 0, 245);
-        int text = MathHelper.clamp((int)(255 * fade), 0, 255);
+        int shown = Math.min(total, maxLines);
+        int lineHeight = 9;
+        int panelHeight = 22 + shown * lineHeight;
+        int x = sw - panelWidth - 10;
+        int y = Math.max(8, sh - panelHeight - 52);
+        float fade = MathHelper.clamp((visibleUntil - now) / 650.0f, 0.0f, 1.0f);
+        float pulse = 0.5f + 0.5f * (float)Math.sin(now / 680.0);
+        int alpha = MathHelper.clamp((int)(226 * fade), 0, 226);
+        int edge = MathHelper.clamp((int)((145 + pulse * 55) * fade), 0, 200);
+        int textAlpha = MathHelper.clamp((int)(255 * fade), 0, 255);
 
-        context.fill(x - 1, y - 1, x + panelWidth + 1, y + panelHeight + 1, (edge << 24) | 0x0038BFE8);
-        context.fill(x, y, x + panelWidth, y + panelHeight, (a << 24) | 0x000B1420);
-        context.fill(x + 1, y + 1, x + panelWidth - 1, y + 2, (edge << 24) | 0x0075E6FF);
-        context.fill(x + 7, y + 7, x + 9, y + panelHeight - 7, (edge << 24) | 0x0038CFFF);
+        rounded(context, x - 1, y - 1, panelWidth + 2, panelHeight + 2, 8, (edge << 24) | 0x0038BFE8);
+        rounded(context, x, y, panelWidth, panelHeight, 7, (alpha << 24) | 0x00081119);
+        context.fill(x + 8, y + 1, x + panelWidth - 8, y + 2, (edge << 24) | 0x0075E6FF);
+        context.fill(x + 7, y + 7, x + 8, y + panelHeight - 7, (edge << 24) | 0x0038CFFF);
 
-        context.drawText(client.textRenderer, Text.literal("V E C T O R"), x + 15, y + 6,
-                (text << 24) | 0x007DEBFF, true);
-        context.drawText(client.textRenderer, Text.literal("VOICE LINK  /  ACTIVE"), x + panelWidth - 112, y + 7,
-                (Math.min(text, 175) << 24) | 0x008DA7B8, false);
+        context.drawText(client.textRenderer, Text.literal("VECTOR"), x + 13, y + 5,
+                (textAlpha << 24) | 0x007DEBFF, true);
+        context.drawText(client.textRenderer, Text.literal("● LIVE"), x + panelWidth - 43, y + 5,
+                (Math.min(textAlpha, 190) << 24) | 0x008DA7B8, false);
 
-        int skip = Math.max(0, total - maxTextLines);
-        int lineY = y + 19;
+        int skip = Math.max(0, total - maxLines);
+        int lineY = y + 15;
         int reqSkip = Math.min(skip, req.size());
-        for (int i = reqSkip; i < req.size() && lineY < y + panelHeight - 3; i++) {
-            context.drawText(client.textRenderer, req.get(i), x + 15, lineY,
-                    (Math.min(text, 165) << 24) | 0x00AFC2D1, false);
+        for (int i = reqSkip; i < req.size() && lineY < y + panelHeight - 2; i++) {
+            context.drawText(client.textRenderer, req.get(i), x + 13, lineY,
+                    (Math.min(textAlpha, 150) << 24) | 0x00AFC2D1, false);
             lineY += lineHeight;
         }
         int resSkip = Math.max(0, skip - req.size());
-        for (int i = resSkip; i < res.size() && lineY < y + panelHeight - 3; i++) {
-            context.drawText(client.textRenderer, res.get(i), x + 15, lineY,
-                    (text << 24) | 0x00F2FAFF, false);
+        for (int i = resSkip; i < res.size() && lineY < y + panelHeight - 2; i++) {
+            context.drawText(client.textRenderer, res.get(i), x + 13, lineY,
+                    (textAlpha << 24) | 0x00F2FAFF, false);
             lineY += lineHeight;
         }
     }
-}
+
+    private static void rounded(DrawContext c, int x, int y, int w, int h, int radius, int color) {
+        int r = Math.min(radius, Math.min(w, h) / 2);
+        for (int row = 0; row < h; row++) {
+            int inset = 0;
+            if (row < r) inset = r - 1 - (int)Math.floor(Math.sqrt(r*r - (r-row-0.5)*(r-row-0.5)));
+            else if (row >= h-r) {
+                int d = row-(h-r);
+                inset = r - 1 - (int)Math.floor(Math.sqrt(r*r - (d+0.5)*(d+0.5)));
+            }
+            c.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
+        }
+    }
 }
