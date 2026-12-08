@@ -222,9 +222,19 @@ public final class VectorScreen extends Screen {
         drawButton(c, rightX, y + 148, 270, 28, "ТЕСТ ГОЛОСА", accent);
         drawSlider(c, rightX, y + 190, 270, "ГРОМКОСТЬ ОЗВУЧКИ", VectorConfig.ttsVolume);
         String status = VoiceOutput.getLastError();
-        if (status.length() > 39) status = status.substring(0, 39) + "…";
-        c.drawText(textRenderer, Text.literal(status), rightX, y + 226,
-                status.contains("ГОТОВ") ? 0xFF8BF0BD : 0xFFFFC58B, false);
+        int statusColor = status.contains("ГОТОВ") ? 0xFF8BF0BD : 0xFFFFC58B;
+        // Render the complete diagnostic instead of cutting it after 39 chars.
+        // Wrap by pixel width so native process exit codes remain readable.
+        var statusLines = textRenderer.wrapLines(Text.literal(status), 270);
+        int statusY = y + 222;
+        int maxStatusLines = Math.max(1, Math.min(5, (panelY + panelHeight - 12 - statusY) / 10));
+        for (int i = 0; i < Math.min(statusLines.size(), maxStatusLines); i++) {
+            c.drawText(textRenderer, statusLines.get(i), rightX, statusY + i * 10, statusColor, false);
+        }
+        if (statusLines.size() > maxStatusLines) {
+            c.drawText(textRenderer, Text.literal("…"), rightX + 258, statusY + (maxStatusLines - 1) * 10,
+                    statusColor, false);
+        }
     }
     private void renderAI(DrawContext c, int x, int y, int accent) {
         drawLine(c, "ПОДКЛЮЧЕНИЕ", aiStatus(), x, y);
