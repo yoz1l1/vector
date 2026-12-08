@@ -31,6 +31,7 @@ public final class VectorScreen extends Screen {
     public VectorScreen() {
         super(Text.literal("V.E.C.T.O.R."));
         modelDraft = VectorConfig.aiModel == null ? "" : VectorConfig.aiModel;
+        loadPickerColor();
     }
 
     @Override public boolean shouldPause() { return false; }
@@ -394,8 +395,8 @@ public final class VectorScreen extends Screen {
     private void setSliderValue(double mouseX) {
         int x = panelX + 186;
         float value = (float)Math.max(0.0, Math.min(1.0, (mouseX - x) / 300.0));
-        if ("volume".equals(sliderTarget)) VectorConfig.soundVolume = value;
-        else if ("opacity".equals(sliderTarget)) VectorConfig.backgroundOpacity = 35 + Math.round(value * 65f);
+        if ("sound".equals(sliderTarget)) VectorConfig.soundVolume = value;
+        else if ("opacity".equals(sliderTarget)) VectorConfig.backgroundOpacity = 95 - Math.round(value * 80f);
         else if ("tts".equals(sliderTarget)) VectorConfig.ttsVolume = value;
     }
 
@@ -536,27 +537,13 @@ public final class VectorScreen extends Screen {
             return true;
         }
         if (tab == Tab.SETTINGS) {
-            int[] backgrounds = {0x101820,0x182535,0x202B32,0x2A2034,0x172C2B,0x26364A,0x35252A,0x293044,0x183A45,0x243B35,0x3A3025,0x202020};
-            int[] accents = {0x55D8FF,0xA78BFA,0x70E1B2,0xFFB86B,0xFF7EA8,0xFFFFFF,0x7AA2F7,0xF7768E,0x9ECE6A,0xE0AF68,0xBB9AF7,0x2AC3DE};
-            if (inside(mx,my,x,y+142,x+132,y+152)) {
-                int index = Math.max(0, Math.min(backgrounds.length-1, (int)((mx-x)/11)));
-                VectorConfig.backgroundColor = backgrounds[index];
-            } else if (inside(mx,my,x,y+177,x+132,y+187)) {
-                int index = Math.max(0, Math.min(accents.length-1, (int)((mx-x)/11)));
-                VectorConfig.accentColor = accents[index];
-            } else if (inside(mx,my,x,y+212,x+132,y+222)) {
-                int index = Math.max(0, Math.min(accents.length-1, (int)((mx-x)/11)));
-                VectorConfig.outlineColor = accents[index];
-            } else if (inside(mx,my,x,y+239,x+300,y+261)) {
-                sliderTarget = "volume"; setSliderValue(mx); VectorConfig.save(); return true;
-            } else if (inside(mx,my,x,y+275,x+300,y+297)) {
-                sliderTarget = "opacity"; setSliderValue(mx); VectorConfig.save(); return true;
-            } else if (inside(mx,my,x,y+62,x+145,y+86)) VectorConfig.showHud = !VectorConfig.showHud;
-            else if (inside(mx,my,x+155,y+62,x+300,y+86)) VectorConfig.notifications = !VectorConfig.notifications;
-            else if (inside(mx,my,x,y+91,x+145,y+115)) VectorConfig.voiceGender = "female".equals(VectorConfig.voiceGender) ? "male" : "female";
-            else if (inside(mx,my,x+155,y+91,x+300,y+115)) VectorConfig.uiSounds = !VectorConfig.uiSounds;
-            else return super.mouseClicked(mx,my,button);
-            VectorConfig.save(); playUiSound(); return true;
+            if (inside(mx,my,x,y+22,x+94,y+48)) { colorTarget="background"; loadPickerColor(); return true; }
+            if (inside(mx,my,x+101,y+22,x+195,y+48)) { colorTarget="accent"; loadPickerColor(); return true; }
+            if (inside(mx,my,x+202,y+22,x+300,y+48)) { colorTarget="outline"; loadPickerColor(); return true; }
+            if (inside(mx,my,x,y+59,x+240,y+203)) { sliderTarget="color"; updatePicker(mx,my,false); return true; }
+            if (inside(mx,my,x,y+214,x+240,y+226)) { sliderTarget="hue"; updatePicker(mx,my,true); return true; }
+            if (inside(mx,my,x,y+246,x+300,y+268)) { sliderTarget="opacity"; setSliderValue(mx); VectorConfig.save(); return true; }
+            return super.mouseClicked(mx,my,button);
         }
         if (tab == Tab.SOUNDS) {
             if (inside(mx,my,x,y+45,x+145,y+72)) VectorConfig.uiSounds=!VectorConfig.uiSounds;
@@ -590,8 +577,10 @@ public final class VectorScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (button == 0 && (tab == Tab.SETTINGS || tab == Tab.VOICE) && sliderTarget != null) {
-            setSliderValue(mouseX);
+        if (button == 0 && sliderTarget != null) {
+            if ("color".equals(sliderTarget)) updatePicker(mouseX, mouseY, false);
+            else if ("hue".equals(sliderTarget)) updatePicker(mouseX, mouseY, true);
+            else setSliderValue(mouseX);
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
