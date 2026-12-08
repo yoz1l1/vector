@@ -19,7 +19,8 @@ public final class VectorHud {
     private static volatile long visibleUntil;
     private static volatile long shownAt;
     private static volatile String providerNotice = "";
-    private static volatile long responseToken;\n    private static float scrollPosition;
+    private static volatile long responseToken;
+    private static float scrollPosition;
 
     private VectorHud() {}
 
@@ -32,7 +33,7 @@ public final class VectorHud {
     }
 
     public static void setStreamingResponse(String value) {
-        response = VectorConfig.ttsEnabled ? "" : (value == null ? "" : value);
+        response = value == null ? "" : value;
         visibleUntil = Long.MAX_VALUE;
     }
 
@@ -135,32 +136,26 @@ public final class VectorHud {
         context.drawText(client.textRenderer, Text.literal("● LIVE"), x + panelWidth - 43, y + 5,
                 (Math.min(textAlpha, 190) << 24) | 0x008DA7B8, false);
 
-        int skip = Math.max(0, total - maxLines);
+        float targetScroll = Math.max(0, total - maxLines);
+        scrollPosition = MathHelper.lerp(0.28f, scrollPosition, targetScroll);
+        int skip = Math.min(total, (int) scrollPosition);
+        float fractionalScroll = scrollPosition - skip;
+        context.enableScissor(x + 8, y + 13, x + panelWidth - 8, y + panelHeight - 4);
+        context.getMatrices().push();
+        context.getMatrices().translate(0.0, -fractionalScroll * lineHeight, 0.0);
         int lineY = y + 15;
         int reqSkip = Math.min(skip, req.size());
-        for (int i = reqSkip; i < req.size() && lineY < y + panelHeight - 2; i++) {
+        for (int i = reqSkip; i < req.size() && lineY < y + panelHeight + lineHeight; i++) {
             context.drawText(client.textRenderer, req.get(i), x + 13, lineY,
                     (Math.min(textAlpha, 150) << 24) | 0x00AFC2D1, false);
             lineY += lineHeight;
         }
         int resSkip = Math.max(0, skip - req.size());
-        for (int i = resSkip; i < res.size() && lineY < y + panelHeight - 2; i++) {
+        for (int i = resSkip; i < res.size() && lineY < y + panelHeight + lineHeight; i++) {
             context.drawText(client.textRenderer, res.get(i), x + 13, lineY,
                     (textAlpha << 24) | 0x00F2FAFF, false);
             lineY += lineHeight;
         }
-    }
+        context.getMatrices().pop();
+        context.disableScissor();
 
-    private static void rounded(DrawContext c, int x, int y, int w, int h, int radius, int color) {
-        int r = Math.min(radius, Math.min(w, h) / 2);
-        for (int row = 0; row < h; row++) {
-            int inset = 0;
-            if (row < r) inset = r - 1 - (int)Math.floor(Math.sqrt(r*r - (r-row-0.5)*(r-row-0.5)));
-            else if (row >= h-r) {
-                int d = row-(h-r);
-                inset = r - 1 - (int)Math.floor(Math.sqrt(r*r - (d+0.5)*(d+0.5)));
-            }
-            c.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
-        }
-    }
-}
