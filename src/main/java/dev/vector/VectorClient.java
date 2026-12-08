@@ -42,22 +42,7 @@ public final class VectorClient implements ClientModInitializer {
                 text -> MinecraftClient.getInstance().execute(() -> {
                     MinecraftClient client = MinecraftClient.getInstance();
                     if (client.player != null) {
-                        VectorHud.setRequest(text);
-                        VectorHud.setResponse("Думаю над задачей...");
-                        AIService.ask(text,
-                                answer -> MinecraftClient.getInstance().execute(() -> {
-                                    MinecraftClient mc = MinecraftClient.getInstance();
-                                    if (mc.player != null) {
-                                        try {
-                                            GameAgent.acceptPlan(mc, answer);
-                                        } catch (Exception ex) {
-                                            VectorHud.setResponse("Не удалось разобрать план: " + ex.getMessage());
-                                        }
-                                    }
-                                }),
-                                error -> MinecraftClient.getInstance().execute(() -> {
-                                    VectorHud.setResponse("Ошибка ИИ: " + error);
-                                }));
+                        GameAgent.start(client, text);
                     }
                 }),
                 error -> MinecraftClient.getInstance().execute(() -> {
