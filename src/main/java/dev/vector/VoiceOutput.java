@@ -256,7 +256,7 @@ public final class VoiceOutput {
 
         String systemDrive = System.getenv("SystemDrive");
         if (systemDrive == null || systemDrive.isBlank()) systemDrive = "C:";
-        Path destination = Path.of(systemDrive + "\\\\vector-piper-runtime").normalize();
+        Path destination = Path.of(systemDrive + "\\vector-piper-runtime").normalize();
         Files.createDirectories(destination);
 
         Path sourceDirectory = sourceExe.getParent();
