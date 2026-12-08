@@ -155,6 +155,11 @@ public final class GameAgent {
         JsonObject root = JsonParser.parseString(json).getAsJsonObject();
         String mode = root.has("mode") ? root.get("mode").getAsString() : "chat";
         String message = root.has("message") ? root.get("message").getAsString() : "Готово.";
+        if (message.length() > 200) {
+            int cut = message.lastIndexOf(' ', 197);
+            if (cut < 120) cut = 197;
+            message = message.substring(0, cut).trim() + "…";
+        }
         if ("chat".equalsIgnoreCase(mode)) {
             VectorHud.setResponse(message);
             return;
