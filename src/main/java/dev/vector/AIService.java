@@ -67,7 +67,7 @@ public final class AIService {
 
     private static String askGemini(String prompt) throws Exception {
         String model = VectorConfig.aiModel == null || VectorConfig.aiModel.isBlank()
-                ? "gemini-2.0-flash" : VectorConfig.aiModel;
+                ? "gemini-2.5-flash" : VectorConfig.aiModel;
         String key = URLEncoder.encode(VectorConfig.aiApiKey, StandardCharsets.UTF_8);
         JsonObject body = new JsonObject();
         JsonObject instruction = new JsonObject();
