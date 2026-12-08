@@ -254,7 +254,8 @@ public final class VectorScreen extends Screen {
                 if (client != null) {
                     String clipboard = client.keyboard.getClipboard();
                     if (clipboard != null && !clipboard.isEmpty()) {
-                        String clean = clipboard.replaceAll("[\\r\\n\\t]", "").trim();
+                        String clean = clipboard.replaceAll("[\\r
+\\t]", "").trim();
                         int remaining = 256 - keyDraft.length();
                         if (remaining > 0) keyDraft += clean.substring(0, Math.min(clean.length(), remaining));
                     }
