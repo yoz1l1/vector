@@ -204,17 +204,18 @@ public final class VectorScreen extends Screen {
         drawLine(c, "КЛАВИША ЗАПИСИ", keyName(VectorConfig.pushToTalkKey) + " / HOLD", x, y + 154);
         drawLine(c, "КЛАВИША МЕНЮ", keyName(VectorConfig.menuKey), x, y + 177);
 
-        c.fill(rightX - 14, y - 2, rightX - 13, y + 218, 0x66527A91);
+        c.fill(rightX - 14, y - 2, rightX - 13, y + 248, 0x66527A91);
         c.drawText(textRenderer, Text.literal("ЛОКАЛЬНАЯ ОЗВУЧКА"), rightX, y, 0xFF8BE0FF, false);
         drawLine(c, "ДВИЖОК", "PIPER TTS", rightX, y + 27);
         drawLine(c, "ГОЛОС", "ИРИНА · РУССКИЙ", rightX, y + 51);
         drawButton(c, rightX, y + 76, 270, 28, "УСТАНОВИТЬ / ПРОВЕРИТЬ PIPER", accent);
         drawButton(c, rightX, y + 112, 270, 28,
-                VectorConfig.ttsEnabled ? "ТЕСТ ГОЛОСА · ВКЛЮЧЕНО" : "ОЗВУЧКА ВЫКЛЮЧЕНА", accent);
-        drawSlider(c, rightX, y + 153, 270, "ГРОМКОСТЬ ОЗВУЧКИ", VectorConfig.ttsVolume);
+                VectorConfig.ttsEnabled ? "ОЗВУЧКА: ВКЛЮЧЕНА" : "ОЗВУЧКА: ВЫКЛЮЧЕНА", accent);
+        drawButton(c, rightX, y + 148, 270, 28, "ТЕСТ ГОЛОСА", accent);
+        drawSlider(c, rightX, y + 190, 270, "ГРОМКОСТЬ ОЗВУЧКИ", VectorConfig.ttsVolume);
         String status = VoiceOutput.getLastError();
         if (status.length() > 39) status = status.substring(0, 39) + "…";
-        c.drawText(textRenderer, Text.literal(status), rightX, y + 190,
+        c.drawText(textRenderer, Text.literal(status), rightX, y + 226,
                 status.contains("ГОТОВ") ? 0xFF8BF0BD : 0xFFFFC58B, false);
     }
     private void renderAI(DrawContext c, int x, int y, int accent) {
@@ -410,8 +411,9 @@ public final class VectorScreen extends Screen {
     }
 
     private void setSliderValue(double mouseX) {
-        int x = panelX + 186;
-        float value = (float)Math.max(0.0, Math.min(1.0, (mouseX - x) / 300.0));
+        int x = "tts".equals(sliderTarget) ? panelX + 456 : panelX + 176;
+        int width = "tts".equals(sliderTarget) ? 270 : 300;
+        float value = (float)Math.max(0.0, Math.min(1.0, (mouseX - x) / (double)width));
         if ("sound".equals(sliderTarget)) VectorConfig.soundVolume = value;
         else if ("opacity".equals(sliderTarget)) VectorConfig.backgroundOpacity = 95 - Math.round(value * 80f);
         else if ("tts".equals(sliderTarget)) VectorConfig.ttsVolume = value;
@@ -509,37 +511,39 @@ public final class VectorScreen extends Screen {
             int ty = panelY + 69 + i * 43;
             if (inside(mx, my, panelX + 17, ty - 7, panelX + 146, ty + 22)) {
                 if (tab != Tab.values()[i]) { tab = Tab.values()[i]; tabChangedAt = System.currentTimeMillis(); playUiSound(); }
-                keyFocused = modelFocused = ttsKeyFocused = false;
+                keyFocused = modelFocused = ttsKeyFocused = groqKeyFocused = geminiKeyFocused = false;
                 return true;
             }
         }
         int x = panelX + 176, y = panelY + 66 + 29;
         if (tab == Tab.VOICE) {
-            if (inside(mx,my,x,y+105,x+300,y+131)) { VectorConfig.voiceEnabled=!VectorConfig.voiceEnabled; VectorConfig.save(); playUiSound(); return true; }
-            if (inside(mx,my,x,y+139,x+145,y+165)) { bindingAction="ptt"; return true; }
-            if (inside(mx,my,x+155,y+139,x+300,y+165)) { bindingAction="menu"; return true; }
-            if (inside(mx,my,x,y+181,x+300,y+219)) {
-                VectorConfig.ttsEnabled=!VectorConfig.ttsEnabled;
-                if (!VectorConfig.ttsEnabled) VoiceOutput.stop();
-                else VoiceOutput.refreshVoices();
+            int rightX = x + 280;
+            if (inside(mx, my, x, y + 76, x + 260, y + 104)) {
+                VectorConfig.voiceEnabled = !VectorConfig.voiceEnabled;
                 VectorConfig.save(); playUiSound(); return true;
             }
-            String[] googleVoices = {"ru-RU-Wavenet-A","ru-RU-Wavenet-B","ru-RU-Wavenet-C","ru-RU-Wavenet-D"};
-            int[] voiceYs = {211,211,243,243};
-            int[] voiceXs = {0,155,0,155};
-            for (int i=0;i<googleVoices.length;i++) {
-                if (inside(mx,my,x+voiceXs[i],y+voiceYs[i],x+voiceXs[i]+145,y+voiceYs[i]+26)) {
-                    VectorConfig.ttsVoice=googleVoices[i]; VectorConfig.save(); playUiSound();
-                    VoiceOutput.speakPreview("Здравствуйте. Это тест голоса VECTOR.", googleVoices[i]);
-                    return true;
+            if (inside(mx, my, x, y + 112, x + 124, y + 140)) { bindingAction = "ptt"; return true; }
+            if (inside(mx, my, x + 136, y + 112, x + 260, y + 140)) { bindingAction = "menu"; return true; }
+            if (inside(mx, my, rightX, y + 76, rightX + 270, y + 104)) {
+                VoiceOutput.install(); playUiSound(); return true;
+            }
+            if (inside(mx, my, rightX, y + 112, rightX + 270, y + 140)) {
+                VectorConfig.ttsEnabled = !VectorConfig.ttsEnabled;
+                if (!VectorConfig.ttsEnabled) VoiceOutput.stop();
+                VectorConfig.save(); playUiSound(); return true;
+            }
+            if (inside(mx, my, rightX, y + 148, rightX + 270, y + 176)) {
+                if (!VectorConfig.ttsEnabled) {
+                    VectorConfig.ttsEnabled = true;
+                    VectorConfig.save();
                 }
+                VoiceOutput.speakPreview("Здравствуйте. Я VECTOR. Локальная озвучка Piper работает.", VectorConfig.ttsVoice);
+                playUiSound(); return true;
             }
-            if (inside(mx,my,x,y+275,x+300,y+299)) { sliderTarget="tts"; setSliderValue(mx); VectorConfig.save(); return true; }
-            if (inside(mx,my,x,y+316,x+190,y+341)) { keyDraft=""; ttsKeyFocused=true; keyFocused=modelFocused=false; return true; }
-            if (inside(mx,my,x+198,y+316,x+300,y+359)) {
-                if (!keyDraft.isBlank()) VectorConfig.googleTtsApiKey=keyDraft.trim();
-                keyDraft=""; ttsKeyFocused=false; VectorConfig.save(); VoiceOutput.refreshVoices(); playUiSound(); return true;
+            if (inside(mx, my, rightX, y + 190, rightX + 270, y + 216)) {
+                sliderTarget = "tts"; setSliderValue(mx); VectorConfig.save(); return true;
             }
+            return super.mouseClicked(mx, my, button);
         }
         if (tab == Tab.AI) {
             if (inside(mx, my, x, y + 130, x + 330, y + 155)) { groqKeyFocused=true; geminiKeyFocused=keyFocused=modelFocused=false; return true; }
