@@ -29,12 +29,16 @@ import java.util.zip.ZipInputStream;
 public final class VoiceOutput {
     private static final String PIPER_ARCHIVE =
             "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip";
-    private static final String VOICE_BASE =
+    private static final String IRINA = "ru_RU-irina-medium";
+    private static final String DMITRI = "ru_RU-dmitri-medium";
+    private static final String IRINA_BASE =
             "https://huggingface.co/rhasspy/piper-voices/resolve/2f8dbe0/ru/ru_RU/irina/medium/";
-    private static final String VOICE_MODEL = "ru_RU-irina-medium.onnx";
-    private static final String VOICE_CONFIG = VOICE_MODEL + ".json";
-    private static final String MODEL_SHA256 =
+    private static final String DMITRI_BASE =
+            "https://huggingface.co/rhasspy/piper-voices/resolve/2f358b6/ru/ru_RU/dmitri/medium/";
+    private static final String IRINA_SHA256 =
             "8ff38212d23da300bbe3705c645e6e5b9475f0bfde01558eb17813e22acaaaaa";
+    private static final String DMITRI_SHA256 =
+            "9ed9941bac7373f2ec1be36627e0e71a349a59ca5522d4363fd50701db05193a";
     private static final AtomicLong GENERATION = new AtomicLong();
     private static final Object INSTALL_LOCK = new Object();
     private static final Object PLAYBACK_LOCK = new Object();
@@ -45,24 +49,34 @@ public final class VoiceOutput {
 
     private VoiceOutput() {}
 
-    public static List<String> getVoices() { return List.of("ru_RU-irina-medium"); }
+    public static List<String> getVoices() { return List.of(IRINA, DMITRI); }
     public static String getLastError() { return lastError; }
 
     public static String getVoiceLabel(String voice) {
-        return "ru_RU-irina-medium".equals(voice) ? "ИРИНА · РУССКИЙ" : "ИРИНА · РУССКИЙ";
+        return DMITRI.equals(voice) ? "ДМИТРИЙ · РУССКИЙ" : "ИРИНА · РУССКИЙ";
     }
+
+    private static String selectedVoice(String voice) {
+        return DMITRI.equals(voice) ? DMITRI : IRINA;
+    }
+
+    private static String modelFile(String voice) { return selectedVoice(voice) + ".onnx"; }
+    private static String configFile(String voice) { return modelFile(voice) + ".json"; }
+    private static String voiceBase(String voice) { return DMITRI.equals(voice) ? DMITRI_BASE : IRINA_BASE; }
+    private static String modelHash(String voice) { return DMITRI.equals(voice) ? DMITRI_SHA256 : IRINA_SHA256; }
+    private static Path modelPath(String voice) { return baseDir().resolve("voices").resolve(modelFile(voice)); }
+    private static Path configPath(String voice) { return baseDir().resolve("voices").resolve(configFile(voice)); }
+    private static Path modelPath() { return modelPath(selectedVoice(VectorConfig.ttsVoice)); }
+    private static Path configPath() { return configPath(selectedVoice(VectorConfig.ttsVoice)); }
 
     private static Path baseDir() {
         return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
                 .resolve("vector").resolve("piper");
     }
 
-    private static Path modelPath() { return baseDir().resolve("voices").resolve(VOICE_MODEL); }
-    private static Path configPath() { return baseDir().resolve("voices").resolve(VOICE_CONFIG); }
-
     public static void refreshVoices() {
-        if (!"ru_RU-irina-medium".equals(VectorConfig.ttsVoice)) {
-            VectorConfig.ttsVoice = "ru_RU-irina-medium";
+        if (!IRINA.equals(VectorConfig.ttsVoice) && !DMITRI.equals(VectorConfig.ttsVoice)) {
+            VectorConfig.ttsVoice = IRINA;
             VectorConfig.save();
         }
         if (Files.isRegularFile(findExecutable()) && Files.isRegularFile(modelPath())
@@ -93,45 +107,54 @@ public final class VoiceOutput {
         worker.start();
     }
 
-    public static void speak(String text) {
-        if (VectorConfig.ttsEnabled) speakWithVoice(text);
+    public static void speak(String text) { speak(text, null); }
+
+    public static void speak(String text, Runnable onFinished) {
+        if (VectorConfig.ttsEnabled) speakWithVoice(text, VectorConfig.ttsVoice, onFinished);
+        else if (onFinished != null) onFinished.run();
     }
 
     public static void speakPreview(String text, String voice) {
-        speakWithVoice(text);
+        speakWithVoice(text, voice, null);
     }
 
-    private static void speakWithVoice(String text) {
+    private static void speakWithVoice(String text, String voice, Runnable onFinished) {
         if (text == null || text.isBlank()) return;
         // A new reply replaces the previous one instead of leaving multiple
         // Piper processes competing for the audio device.
         stop();
         long generation = GENERATION.incrementAndGet();
-        Thread worker = new Thread(() -> synthesizeAndPlay(text, generation), "VECTOR-Piper-TTS");
+        String voiceId = selectedVoice(voice);
+        Thread worker = new Thread(() -> synthesizeAndPlay(text, generation, voiceId, onFinished), "VECTOR-Piper-TTS");
         worker.setDaemon(true);
         worker.start();
     }
 
-    private static void synthesizeAndPlay(String text, long generation) {
+    private static void synthesizeAndPlay(String text, long generation, String voice, Runnable onFinished) {
         try {
-            ensureInstalled();
+            ensureInstalled(voice);
             for (String part : splitText(text, 700)) {
                 if (generation != GENERATION.get()) return;
-                byte[] audio = synthesize(part, generation);
+                byte[] audio = synthesize(part, generation, voice);
                 if (generation != GENERATION.get()) return;
                 playAudio(audio, Math.max(0f, Math.min(1f, VectorConfig.ttsVolume)), generation);
             }
             if (generation == GENERATION.get()) lastError = "PIPER ГОТОВ · ЛОКАЛЬНО";
         } catch (Exception e) {
             if (generation == GENERATION.get()) lastError = "Piper: " + safeMessage(e);
+        } finally {
+            if (generation == GENERATION.get() && onFinished != null) {
+                net.minecraft.client.MinecraftClient.getInstance().execute(onFinished);
+            }
         }
     }
 
-    private static void ensureInstalled() throws Exception {
+    private static void ensureInstalled(String voice) throws Exception {
         synchronized (INSTALL_LOCK) {
+            voice = selectedVoice(voice);
             Path exe = findExecutable();
-            if (Files.isRegularFile(exe) && Files.isRegularFile(modelPath())
-                    && Files.isRegularFile(configPath())) return;
+            if (Files.isRegularFile(exe) && Files.isRegularFile(modelPath(voice))
+                    && Files.isRegularFile(configPath(voice))) return;
 
             String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
             String arch = System.getProperty("os.arch", "").toLowerCase(java.util.Locale.ROOT);
@@ -153,23 +176,27 @@ public final class VoiceOutput {
 
             Path voices = baseDir().resolve("voices");
             Files.createDirectories(voices);
-            if (!Files.isRegularFile(modelPath())) {
-                lastError = "Загружаю русскую голосовую модель Piper (около 63 МБ)...";
-                Path temp = modelPath().resolveSibling(VOICE_MODEL + ".part");
-                download(VOICE_BASE + VOICE_MODEL, temp, 100L * 1024L * 1024L);
+            Path model = modelPath(voice);
+            Path config = configPath(voice);
+            String modelName = modelFile(voice);
+            String configName = configFile(voice);
+            if (!Files.isRegularFile(model)) {
+                lastError = "Загружаю голосовую модель " + getVoiceLabel(voice) + " (около 63 МБ)...";
+                Path temp = model.resolveSibling(modelName + ".part");
+                download(voiceBase(voice) + modelName, temp, 100L * 1024L * 1024L);
                 String digest = sha256(temp);
-                if (!MODEL_SHA256.equalsIgnoreCase(digest)) {
+                if (!modelHash(voice).equalsIgnoreCase(digest)) {
                     Files.deleteIfExists(temp);
                     throw new IllegalStateException("Контрольная сумма голосовой модели не совпала.");
                 }
-                Files.move(temp, modelPath(), StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temp, model, StandardCopyOption.REPLACE_EXISTING);
             }
-            if (!Files.isRegularFile(configPath())) {
-                lastError = "Загружаю настройки русского голоса...";
-                Path temp = configPath().resolveSibling(VOICE_CONFIG + ".part");
-                download(VOICE_BASE + VOICE_CONFIG, temp, 1024L * 1024L);
+            if (!Files.isRegularFile(config)) {
+                lastError = "Загружаю конфигурацию " + getVoiceLabel(voice) + "...";
+                Path temp = config.resolveSibling(configName + ".part");
+                download(voiceBase(voice) + configName, temp, 1024L * 1024L);
                 if (Files.size(temp) < 1000L) throw new IllegalStateException("Файл конфигурации голоса повреждён.");
-                Files.move(temp, configPath(), StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temp, config, StandardCopyOption.REPLACE_EXISTING);
             }
             lastError = "PIPER ГОТОВ · ЛОКАЛЬНО";
         }
@@ -248,7 +275,7 @@ public final class VoiceOutput {
      * paths contain non-ASCII characters on Windows. Keep a reusable ASCII-only
      * working copy of the runtime and voice files on the system drive.
      */
-    private static Path prepareAsciiRuntime() throws Exception {
+    private static Path prepareAsciiRuntime(String voice) throws Exception {
         Path sourceExe = findExecutable();
         if (!Files.isRegularFile(sourceExe)) {
             throw new IllegalStateException("Не найден piper.exe. Переустанови компоненты Piper.");
@@ -278,8 +305,8 @@ public final class VoiceOutput {
 
         Path voices = destination.resolve("voices");
         Files.createDirectories(voices);
-        copyIfNeeded(modelPath(), voices.resolve(VOICE_MODEL));
-        copyIfNeeded(configPath(), voices.resolve(VOICE_CONFIG));
+        copyIfNeeded(modelPath(voice), voices.resolve(modelFile(voice)));
+        copyIfNeeded(configPath(voice), voices.resolve(configFile(voice)));
 
         Path executable = destination.resolve(sourceExe.getFileName());
         if (!Files.isRegularFile(executable)) {
@@ -298,16 +325,16 @@ public final class VoiceOutput {
         }
     }
 
-    private static byte[] synthesize(String text, long generation) throws Exception {
-        Path exe = prepareAsciiRuntime();
+    private static byte[] synthesize(String text, long generation, String voice) throws Exception {
+        Path exe = prepareAsciiRuntime(voice);
         Path voices = exe.getParent().resolve("voices");
         Path wav = Files.createTempFile(exe.getParent(), "vector-piper-", ".wav");
         Path log = Files.createTempFile(exe.getParent(), "vector-piper-", ".log");
         Process process = null;
         try {
             ProcessBuilder builder = new ProcessBuilder(
-                    exe.toString(), "--model", voices.resolve(VOICE_MODEL).toString(),
-                    "--config", voices.resolve(VOICE_CONFIG).toString(), "--output_file", wav.toString());
+                    exe.toString(), "--model", voices.resolve(modelFile(voice)).toString(),
+                    "--config", voices.resolve(configFile(voice)).toString(), "--output_file", wav.toString());
             builder.directory(exe.getParent().toFile());
             builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
             builder.redirectError(log.toFile());
