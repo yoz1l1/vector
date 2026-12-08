@@ -192,21 +192,21 @@ public final class VectorScreen extends Screen {
         drawButton(c, x, y + 105, 300, 26, VectorConfig.voiceEnabled ? "ОТКЛЮЧИТЬ МИКРОФОН" : "ВКЛЮЧИТЬ МИКРОФОН", accent);
         drawButton(c, x, y + 139, 145, 26, bindingAction != null && bindingAction.equals("ptt") ? "НАЖМИ КЛАВИШУ..." : "БИНД ЗАПИСИ", accent);
         drawButton(c, x + 155, y + 139, 145, 26, bindingAction != null && bindingAction.equals("menu") ? "НАЖМИ КЛАВИШУ..." : "БИНД МЕНЮ", accent);
-        drawLine(c, "GOOGLE CLOUD · WAVENET", VectorConfig.ttsEnabled ? "ВКЛЮЧЕНА" : "ВЫКЛЮЧЕНА", x, y + 177);
-        drawButton(c, x, y + 195, 300, 24, VectorConfig.ttsEnabled ? "ОЗВУЧКА: ВКЛЮЧЕНА" : "ОЗВУЧКА: ВЫКЛЮЧЕНА", accent);
-        drawVoiceChoice(c, x, y + 229, "ru-RU-Wavenet-A", accent);
-        drawVoiceChoice(c, x + 155, y + 229, "ru-RU-Wavenet-B", accent);
-        drawVoiceChoice(c, x, y + 261, "ru-RU-Wavenet-C", accent);
-        drawVoiceChoice(c, x + 155, y + 261, "ru-RU-Wavenet-D", accent);
-        drawSlider(c, x, y + 293, 300, "ГРОМКОСТЬ ОЗВУЧКИ", VectorConfig.ttsVolume);
-        c.drawText(textRenderer, Text.literal("GOOGLE CLOUD API KEY"), x, y + 321, 0xFFE2EDF4, false);
+        drawLine(c, "GOOGLE CLOUD · WAVENET", VectorConfig.ttsEnabled ? "ВКЛЮЧЕНА" : "ВЫКЛЮЧЕНА", x, y + 163);
+        drawButton(c, x, y + 181, 300, 24, VectorConfig.ttsEnabled ? "ОЗВУЧКА: ВКЛЮЧЕНА" : "ОЗВУЧКА: ВЫКЛЮЧЕНА", accent);
+        drawVoiceChoice(c, x, y + 211, "ru-RU-Wavenet-A", accent);
+        drawVoiceChoice(c, x + 155, y + 211, "ru-RU-Wavenet-B", accent);
+        drawVoiceChoice(c, x, y + 243, "ru-RU-Wavenet-C", accent);
+        drawVoiceChoice(c, x + 155, y + 243, "ru-RU-Wavenet-D", accent);
+        drawSlider(c, x, y + 275, 300, "ГРОМКОСТЬ ОЗВУЧКИ", VectorConfig.ttsVolume);
+        c.drawText(textRenderer, Text.literal("GOOGLE CLOUD API KEY"), x, y + 303, 0xFFE2EDF4, false);
         String keyLabel = keyDraft.isEmpty()
                 ? (VectorConfig.googleTtsApiKey.isBlank() ? "Нажми и введи ключ" : "Ключ сохранён · введи новый для замены")
                 : "•".repeat(Math.min(keyDraft.length(), 28));
-        drawInput(c, x, y + 334, 190, 25, keyLabel, ttsKeyFocused);
-        drawButton(c, x + 198, y + 334, 102, 25, "СОХРАНИТЬ", accent);
+        drawInput(c, x, y + 316, 190, 25, keyLabel, ttsKeyFocused);
+        drawButton(c, x + 198, y + 316, 102, 25, "СОХРАНИТЬ", accent);
         String status = VoiceOutput.getLastError().isBlank() ? "GOOGLE TTS ГОТОВ" : VoiceOutput.getLastError();
-        c.drawText(textRenderer, Text.literal(status.length() > 43 ? status.substring(0, 43) : status), x, y + 363,
+        c.drawText(textRenderer, Text.literal(status.length() > 43 ? status.substring(0, 43) : status), x, y + 343,
                 VoiceOutput.getLastError().isBlank() ? 0xFF8BF0BD : 0xFFFFB68B, false);
         drawButton(c, x + 198, y + 360, 102, 22, "ТЕСТ ГОЛОСА", accent);
     }
@@ -517,7 +517,7 @@ public final class VectorScreen extends Screen {
             if (inside(mx,my,x,y+105,x+300,y+131)) { VectorConfig.voiceEnabled=!VectorConfig.voiceEnabled; VectorConfig.save(); playUiSound(); return true; }
             if (inside(mx,my,x,y+139,x+145,y+165)) { bindingAction="ptt"; return true; }
             if (inside(mx,my,x+155,y+139,x+300,y+165)) { bindingAction="menu"; return true; }
-            if (inside(mx,my,x,y+195,x+300,y+219)) {
+            if (inside(mx,my,x,y+181,x+300,y+219)) {
                 VectorConfig.ttsEnabled=!VectorConfig.ttsEnabled;
                 if (!VectorConfig.ttsEnabled) VoiceOutput.stop();
                 else VoiceOutput.refreshVoices();
@@ -533,13 +533,13 @@ public final class VectorScreen extends Screen {
                     return true;
                 }
             }
-            if (inside(mx,my,x,y+293,x+300,y+315)) { sliderTarget="tts"; setSliderValue(mx); VectorConfig.save(); return true; }
-            if (inside(mx,my,x,y+334,x+190,y+359)) { ttsKeyFocused=true; keyFocused=modelFocused=false; return true; }
-            if (inside(mx,my,x+198,y+334,x+300,y+359)) {
+            if (inside(mx,my,x,y+275,x+300,y+315)) { sliderTarget="tts"; setSliderValue(mx); VectorConfig.save(); return true; }
+            if (inside(mx,my,x,y+316,x+190,y+359)) { ttsKeyFocused=true; keyFocused=modelFocused=false; return true; }
+            if (inside(mx,my,x+198,y+316,x+300,y+359)) {
                 if (!keyDraft.isBlank()) VectorConfig.googleTtsApiKey=keyDraft.trim();
                 keyDraft=""; ttsKeyFocused=false; VectorConfig.save(); VoiceOutput.refreshVoices(); playUiSound(); return true;
             }
-            if (inside(mx,my,x+198,y+360,x+300,y+382)) {
+            if (inside(mx,my,x+198,y+316,x+300,y+382)) {
                 VoiceOutput.speakPreview("Привет. Я VECTOR. Проверка синтеза речи.", VectorConfig.ttsVoice);
                 return true;
             }
