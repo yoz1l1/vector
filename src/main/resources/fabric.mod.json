@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "vector",
+  "version": "${version}",
+  "name": "VECTOR",
+  "description": "A voice-first assistant for Minecraft roleplay.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.vector.VectorClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "1.20.4",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}
