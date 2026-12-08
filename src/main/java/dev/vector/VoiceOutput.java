@@ -1,171 +1,295 @@
 package dev.vector;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.DataLine;
 import javax.sound.sampled.FloatControl;
 import javax.sound.sampled.SourceDataLine;
 import java.io.ByteArrayInputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.net.HttpURLConnection;
-import java.net.URLEncoder;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
-/** Google Cloud Text-to-Speech client. Only assistant reply text is sent to Google. */
+/**
+ * Local Piper TTS. The legacy standalone Windows build is used so no Python
+ * interpreter, cloud account, API key, or usage quota is required.
+ */
 public final class VoiceOutput {
-    private static final String ENDPOINT = "https://texttospeech.googleapis.com/v1/text:synthesize";
-    private static final List<String> VOICES = List.of(
-            "ru-RU-Wavenet-A", "ru-RU-Wavenet-B", "ru-RU-Wavenet-C", "ru-RU-Wavenet-D");
+    private static final String PIPER_ARCHIVE =
+            "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip";
+    private static final String VOICE_BASE =
+            "https://huggingface.co/rhasspy/piper-voices/resolve/2f8dbe0/ru/ru_RU/irina/medium/";
+    private static final String VOICE_MODEL = "ru_RU-irina-medium.onnx";
+    private static final String VOICE_CONFIG = VOICE_MODEL + ".json";
+    private static final String MODEL_SHA256 =
+            "8ff38212d23da300bbe3705c645e6e5b9475f0bfde01558eb17813e22acaaaaa";
     private static final AtomicLong GENERATION = new AtomicLong();
-    private static volatile String lastError = "Укажи Google Cloud TTS API-ключ.";
-    private static volatile SourceDataLine activeLine;
+    private static final Object INSTALL_LOCK = new Object();
     private static final Object PLAYBACK_LOCK = new Object();
+    private static volatile String lastError = "Piper будет установлен при первом запуске озвучки.";
+    private static volatile SourceDataLine activeLine;
+    private static volatile Process activeProcess;
+    private static volatile boolean installing;
 
     private VoiceOutput() {}
 
-    public static List<String> getVoices() { return VOICES; }
+    public static List<String> getVoices() { return List.of("ru_RU-irina-medium"); }
     public static String getLastError() { return lastError; }
 
     public static String getVoiceLabel(String voice) {
-        return switch (voice == null ? "" : voice) {
-            case "ru-RU-Wavenet-A" -> "АННА · ЖЕНСКИЙ";
-            case "ru-RU-Wavenet-B" -> "АЛЕКСАНДР · МУЖСКОЙ";
-            case "ru-RU-Wavenet-C" -> "МАРИЯ · ЖЕНСКИЙ";
-            case "ru-RU-Wavenet-D" -> "ДМИТРИЙ · МУЖСКОЙ";
-            default -> "АННА · ЖЕНСКИЙ";
-        };
+        return "ru_RU-irina-medium".equals(voice) ? "ИРИНА · РУССКИЙ" : "ИРИНА · РУССКИЙ";
     }
+
+    private static Path baseDir() {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
+                .resolve("vector").resolve("piper");
+    }
+
+    private static Path modelPath() { return baseDir().resolve("voices").resolve(VOICE_MODEL); }
+    private static Path configPath() { return baseDir().resolve("voices").resolve(VOICE_CONFIG); }
 
     public static void refreshVoices() {
-        lastError = VectorConfig.googleTtsApiKey == null || VectorConfig.googleTtsApiKey.isBlank()
-                ? "Добавь Google Cloud TTS API-ключ."
-                : "Ключ сохранён. Нажми «ТЕСТ ГОЛОСА».";
-        if (!VOICES.contains(VectorConfig.ttsVoice)) {
-            VectorConfig.ttsVoice = VOICES.get(0);
-            VectorConfig.save();
+        if (Files.isRegularFile(findExecutable()) && Files.isRegularFile(modelPath())
+                && Files.isRegularFile(configPath())) {
+            lastError = "PIPER ГОТОВ · ЛОКАЛЬНО";
+        } else {
+            lastError = "Piper установится автоматически (около 85 МБ).";
         }
     }
 
-    public static void speak(String text) {
-        if (VectorConfig.ttsEnabled) speakWithVoice(text, VectorConfig.ttsVoice);
-    }
-
-    public static void speakPreview(String text, String voice) {
-        speakWithVoice(text, voice);
-    }
-
-    private static void speakWithVoice(String text, String requestedVoice) {
-        if (text == null || text.isBlank()) return;
-        if (VectorConfig.googleTtsApiKey == null || VectorConfig.googleTtsApiKey.isBlank()) {
-            lastError = "Не задан Google Cloud TTS API-ключ.";
-            return;
+    /** Starts installation without blocking the Minecraft client thread. */
+    public static void install() {
+        synchronized (INSTALL_LOCK) {
+            if (installing) return;
+            installing = true;
         }
-        String voice = VOICES.contains(requestedVoice) ? requestedVoice : VOICES.get(0);
-        float volume = Math.max(0f, Math.min(1f, VectorConfig.ttsVolume));
-        long generation = GENERATION.incrementAndGet();
-        Thread worker = new Thread(() -> synthesizeAndPlay(text, voice, volume, generation), "VECTOR-Google-TTS");
+        Thread worker = new Thread(() -> {
+            try {
+                ensureInstalled();
+                lastError = "PIPER ГОТОВ · ЛОКАЛЬНО";
+            } catch (Exception e) {
+                lastError = "Piper: " + safeMessage(e);
+            } finally {
+                synchronized (INSTALL_LOCK) { installing = false; }
+            }
+        }, "VECTOR-Piper-Setup");
         worker.setDaemon(true);
         worker.start();
     }
 
-    private static void synthesizeAndPlay(String text, String voice, float volume, long generation) {
+    public static void speak(String text) {
+        if (VectorConfig.ttsEnabled) speakWithVoice(text);
+    }
+
+    public static void speakPreview(String text, String voice) {
+        speakWithVoice(text);
+    }
+
+    private static void speakWithVoice(String text) {
+        if (text == null || text.isBlank()) return;
+        long generation = GENERATION.incrementAndGet();
+        Thread worker = new Thread(() -> synthesizeAndPlay(text, generation), "VECTOR-Piper-TTS");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private static void synthesizeAndPlay(String text, long generation) {
         try {
-            for (String part : splitText(text, 4400)) {
+            ensureInstalled();
+            for (String part : splitText(text, 700)) {
                 if (generation != GENERATION.get()) return;
-                byte[] audio = synthesize(part, voice);
+                byte[] audio = synthesize(part, generation);
                 if (generation != GENERATION.get()) return;
-                playAudio(audio, volume, generation);
+                playAudio(audio, Math.max(0f, Math.min(1f, VectorConfig.ttsVolume)), generation);
             }
-            if (generation == GENERATION.get()) lastError = "";
-        } catch (Exception exception) {
-            if (generation == GENERATION.get()) {
-                lastError = "Google TTS: " + (exception.getMessage() == null
-                        ? exception.getClass().getSimpleName() : exception.getMessage());
-            }
+            if (generation == GENERATION.get()) lastError = "PIPER ГОТОВ · ЛОКАЛЬНО";
+        } catch (Exception e) {
+            if (generation == GENERATION.get()) lastError = "Piper: " + safeMessage(e);
         }
     }
 
-    private static byte[] synthesize(String text, String voice) throws Exception {
-        String key = URLEncoder.encode(VectorConfig.googleTtsApiKey.trim(), StandardCharsets.UTF_8);
-        HttpURLConnection connection = (HttpURLConnection) new URL(ENDPOINT + "?key=" + key).openConnection();
-        try {
-            connection.setConnectTimeout(12000);
-            connection.setReadTimeout(60000);
-            connection.setRequestMethod("POST");
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            connection.setRequestProperty("Accept", "application/json");
+    private static void ensureInstalled() throws Exception {
+        synchronized (INSTALL_LOCK) {
+            Path exe = findExecutable();
+            if (Files.isRegularFile(exe) && Files.isRegularFile(modelPath())
+                    && Files.isRegularFile(configPath())) return;
 
-            JsonObject root = new JsonObject();
-            JsonObject input = new JsonObject();
-            input.addProperty("text", text);
-            JsonObject voiceConfig = new JsonObject();
-            voiceConfig.addProperty("languageCode", "ru-RU");
-            voiceConfig.addProperty("name", voice);
-            JsonObject audioConfig = new JsonObject();
-            audioConfig.addProperty("audioEncoding", "LINEAR16");
-            audioConfig.addProperty("speakingRate", 1.0);
-            root.add("input", input);
-            root.add("voice", voiceConfig);
-            root.add("audioConfig", audioConfig);
-
-            byte[] payload = root.toString().getBytes(StandardCharsets.UTF_8);
-            try (var output = connection.getOutputStream()) { output.write(payload); }
-            int status = connection.getResponseCode();
-            var stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
-            String response;
-            try (var in = stream) { response = new String(in.readAllBytes(), StandardCharsets.UTF_8); }
-            if (status < 200 || status >= 300) {
-                String message = "HTTP " + status;
-                try {
-                    JsonObject error = JsonParser.parseString(response).getAsJsonObject();
-                    if (error.has("error") && error.getAsJsonObject("error").has("message"))
-                        message += ": " + error.getAsJsonObject("error").get("message").getAsString();
-                } catch (Exception ignored) {}
-                throw new IllegalStateException(message);
+            String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
+            String arch = System.getProperty("os.arch", "").toLowerCase(java.util.Locale.ROOT);
+            if (!os.contains("win") || !(arch.contains("amd64") || arch.contains("x86_64"))) {
+                throw new IllegalStateException("Автоустановка Piper сейчас настроена для Windows x64.");
             }
-            JsonObject result = JsonParser.parseString(response).getAsJsonObject();
-            if (!result.has("audioContent")) throw new IllegalStateException("Google не вернул аудио.");
-            return java.util.Base64.getDecoder().decode(result.get("audioContent").getAsString());
+
+            Files.createDirectories(baseDir());
+            if (!Files.isRegularFile(exe)) {
+                lastError = "Загружаю движок Piper...";
+                Path archive = baseDir().resolve("piper-windows.zip.part");
+                download(PIPER_ARCHIVE, archive, 40L * 1024L * 1024L);
+                Path runtime = baseDir().resolve("runtime");
+                extractZip(archive, runtime);
+                Files.deleteIfExists(archive);
+                exe = findExecutable();
+                if (!Files.isRegularFile(exe)) throw new IllegalStateException("В архиве Piper не найден piper.exe.");
+            }
+
+            Path voices = baseDir().resolve("voices");
+            Files.createDirectories(voices);
+            if (!Files.isRegularFile(modelPath())) {
+                lastError = "Загружаю русскую голосовую модель Piper (около 63 МБ)...";
+                Path temp = modelPath().resolveSibling(VOICE_MODEL + ".part");
+                download(VOICE_BASE + VOICE_MODEL, temp, 100L * 1024L * 1024L);
+                String digest = sha256(temp);
+                if (!MODEL_SHA256.equalsIgnoreCase(digest)) {
+                    Files.deleteIfExists(temp);
+                    throw new IllegalStateException("Контрольная сумма голосовой модели не совпала.");
+                }
+                Files.move(temp, modelPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (!Files.isRegularFile(configPath())) {
+                lastError = "Загружаю настройки русского голоса...";
+                Path temp = configPath().resolveSibling(VOICE_CONFIG + ".part");
+                download(VOICE_BASE + VOICE_CONFIG, temp, 1024L * 1024L);
+                if (Files.size(temp) < 1000L) throw new IllegalStateException("Файл конфигурации голоса повреждён.");
+                Files.move(temp, configPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            lastError = "PIPER ГОТОВ · ЛОКАЛЬНО";
+        }
+    }
+
+    private static Path findExecutable() {
+        Path runtime = baseDir().resolve("runtime");
+        if (!Files.isDirectory(runtime)) return runtime.resolve("piper.exe");
+        try (var files = Files.walk(runtime, 6)) {
+            return files.filter(Files::isRegularFile)
+                    .filter(p -> "piper.exe".equalsIgnoreCase(p.getFileName().toString()))
+                    .findFirst().orElse(runtime.resolve("piper.exe"));
+        } catch (Exception ignored) {
+            return runtime.resolve("piper.exe");
+        }
+    }
+
+    private static void download(String address, Path destination, long maxBytes) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
+        connection.setConnectTimeout(20000);
+        connection.setReadTimeout(120000);
+        connection.setRequestProperty("User-Agent", "VECTOR-Minecraft-Mod/0.1");
+        try {
+            int status = connection.getResponseCode();
+            if (status < 200 || status >= 300) throw new IllegalStateException("HTTP " + status + " при загрузке компонентов Piper.");
+            long declared = connection.getContentLengthLong();
+            if (declared > maxBytes) throw new IllegalStateException("Файл Piper превышает допустимый размер.");
+            try (var in = connection.getInputStream();
+                 var out = Files.newOutputStream(destination)) {
+                byte[] buffer = new byte[65536];
+                long total = 0;
+                int count;
+                while ((count = in.read(buffer)) != -1) {
+                    total += count;
+                    if (total > maxBytes) throw new IllegalStateException("Загрузка Piper превысила допустимый размер.");
+                    out.write(buffer, 0, count);
+                }
+                if (total < 1000) throw new IllegalStateException("Сервер вернул неполный файл Piper.");
+            }
         } finally {
             connection.disconnect();
         }
     }
 
-    private static List<String> splitText(String text, int maxUtf8Bytes) {
-        List<String> parts = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
-        int bytes = 0;
-        for (int offset = 0; offset < text.length();) {
-            int cp = text.codePointAt(offset);
-            String unit = new String(Character.toChars(cp));
-            int unitBytes = unit.getBytes(StandardCharsets.UTF_8).length;
-            if (bytes + unitBytes > maxUtf8Bytes && current.length() > 0) {
-                int split = Math.max(current.lastIndexOf(" "), current.lastIndexOf("\n"));
-                if (split > current.length() / 2) {
-                    String tail = current.substring(split + 1);
-                    String head = current.substring(0, split).trim();
-                    if (!head.isEmpty()) parts.add(head);
-                    current.setLength(0);
-                    current.append(tail);
-                    bytes = tail.getBytes(StandardCharsets.UTF_8).length;
+    private static void extractZip(Path archive, Path destination) throws Exception {
+        Files.createDirectories(destination);
+        Path root = destination.toAbsolutePath().normalize();
+        try (ZipInputStream zip = new ZipInputStream(Files.newInputStream(archive))) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                Path target = root.resolve(entry.getName()).normalize();
+                if (!target.startsWith(root)) throw new IllegalStateException("Недопустимый путь в архиве Piper.");
+                if (entry.isDirectory()) {
+                    Files.createDirectories(target);
                 } else {
-                    parts.add(current.toString().trim());
-                    current.setLength(0);
-                    bytes = 0;
+                    Files.createDirectories(target.getParent());
+                    Files.copy(zip, target, StandardCopyOption.REPLACE_EXISTING);
                 }
+                zip.closeEntry();
             }
-            current.append(unit);
-            bytes += unitBytes;
-            offset += Character.charCount(cp);
         }
-        if (!current.toString().isBlank()) parts.add(current.toString().trim());
+    }
+
+    private static String sha256(Path file) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        try (var in = Files.newInputStream(file)) {
+            byte[] buffer = new byte[65536];
+            int count;
+            while ((count = in.read(buffer)) != -1) digest.update(buffer, 0, count);
+        }
+        return HexFormat.of().formatHex(digest.digest());
+    }
+
+    private static byte[] synthesize(String text, long generation) throws Exception {
+        Path exe = findExecutable();
+        Path wav = Files.createTempFile("vector-piper-", ".wav");
+        Path log = Files.createTempFile("vector-piper-", ".log");
+        Process process = null;
+        try {
+            ProcessBuilder builder = new ProcessBuilder(
+                    exe.toString(), "--model", modelPath().toString(),
+                    "--config", configPath().toString(), "--output_file", wav.toString());
+            builder.directory(exe.getParent().toFile());
+            builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+            builder.redirectError(log.toFile());
+            process = builder.start();
+            activeProcess = process;
+            try (OutputStreamWriter writer = new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8)) {
+                writer.write(text);
+                writer.write("\n");
+            }
+            if (!process.waitFor(90, TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+                throw new IllegalStateException("Piper не успел синтезировать ответ за 90 секунд.");
+            }
+            if (generation != GENERATION.get()) throw new InterruptedException("Озвучка остановлена.");
+            if (process.exitValue() != 0 || !Files.isRegularFile(wav) || Files.size(wav) < 44) {
+                String details = Files.exists(log) ? Files.readString(log, StandardCharsets.UTF_8).trim() : "";
+                throw new IllegalStateException(details.isBlank()
+                        ? "Piper завершился с кодом " + process.exitValue()
+                        : details.substring(0, Math.min(240, details.length())));
+            }
+            return Files.readAllBytes(wav);
+        } finally {
+            activeProcess = null;
+            if (process != null && process.isAlive()) process.destroyForcibly();
+            Files.deleteIfExists(wav);
+            Files.deleteIfExists(log);
+        }
+    }
+
+    private static List<String> splitText(String text, int maxChars) {
+        List<String> parts = new ArrayList<>();
+        String remaining = text.trim();
+        while (remaining.length() > maxChars) {
+            int split = Math.max(remaining.lastIndexOf(". ", maxChars),
+                    Math.max(remaining.lastIndexOf("! ", maxChars),
+                            Math.max(remaining.lastIndexOf("? ", maxChars), remaining.lastIndexOf(' ', maxChars))));
+            if (split < maxChars / 2) split = maxChars;
+            else split++;
+            String part = remaining.substring(0, split).trim();
+            if (!part.isEmpty()) parts.add(part);
+            remaining = remaining.substring(split).trim();
+        }
+        if (!remaining.isEmpty()) parts.add(remaining);
         return parts;
     }
 
@@ -210,8 +334,14 @@ public final class VoiceOutput {
         }
     }
 
+    private static String safeMessage(Exception e) {
+        return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+    }
+
     public static void stop() {
         GENERATION.incrementAndGet();
+        Process process = activeProcess;
+        if (process != null) process.destroyForcibly();
         synchronized (PLAYBACK_LOCK) { stopLineLocked(); }
     }
 
