@@ -20,6 +20,8 @@ public final class VectorConfig {
     public static String assistantName = "V.E.C.T.O.R.";
     /** master, mistress, or neutral */
     public static String voiceGender = "male";
+    public static int pushToTalkKey = 86;
+    public static int menuKey = 74;
     public static int backgroundColor = 0x182535;
     public static int accentColor = 0x55D8FF;
     public static int outlineColor = 0x527A91;
@@ -59,6 +61,8 @@ public final class VectorConfig {
             language = getString(json, "language", "ru");
             assistantName = getString(json, "assistantName", "V.E.C.T.O.R.");
             voiceGender = getString(json, "voiceGender", "male");
+            pushToTalkKey = getInt(json, "pushToTalkKey", 86);
+            menuKey = getInt(json, "menuKey", 74);
             backgroundColor = getInt(json, "backgroundColor", 0x182535);
             accentColor = getInt(json, "accentColor", 0x55D8FF);
             outlineColor = getInt(json, "outlineColor", 0x527A91);
@@ -94,6 +98,8 @@ public final class VectorConfig {
         json.addProperty("language", language);
         json.addProperty("assistantName", assistantName);
         json.addProperty("voiceGender", voiceGender);
+        json.addProperty("pushToTalkKey", pushToTalkKey);
+        json.addProperty("menuKey", menuKey);
         json.addProperty("backgroundColor", backgroundColor);
         json.addProperty("accentColor", accentColor);
         json.addProperty("outlineColor", outlineColor);
