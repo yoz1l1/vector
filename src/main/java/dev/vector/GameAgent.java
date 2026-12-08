@@ -173,7 +173,9 @@ public final class GameAgent {
             }
             root = parsed.getAsJsonObject();
         } catch (Exception parseError) {
-            VectorHud.setResponse(source);
+            VectorHud.setResponse(isCompletionClaim(source)
+                    ? "Нейросеть не сформировала ответ. Повтори запрос."
+                    : source);
             return;
         }
 
@@ -193,7 +195,9 @@ public final class GameAgent {
         }
 
         if ("chat".equalsIgnoreCase(mode)) {
-            VectorHud.setResponse(message.isBlank() ? "Я не получил текстовый ответ. Повтори запрос." : message);
+            VectorHud.setResponse(message.isBlank() || isCompletionClaim(message)
+                    ? "Нейросеть не сформировала содержательный ответ. Повтори запрос."
+                    : message);
             return;
         }
 
