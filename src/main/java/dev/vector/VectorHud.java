@@ -34,8 +34,9 @@ public final class VectorHud {
         response = value == null ? "" : value;
         if (shownAt == 0L) shownAt = System.currentTimeMillis();
         visibleUntil = System.currentTimeMillis() + 5000L;
-        if (!response.isBlank() && !response.startsWith("Анализирую") && VectorConfig.voiceSounds) {
-            playVoiceSound();
+        if (!response.isBlank() && !response.startsWith("Анализирую")) {
+            if (VectorConfig.voiceSounds) playVoiceSound();
+            if (VectorConfig.ttsEnabled) VoiceOutput.speak(response);
         }
     }
 
