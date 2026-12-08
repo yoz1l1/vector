@@ -60,27 +60,42 @@ public final class VectorHud {
     public static void playVoiceStart() {
         if (!VectorConfig.voiceSounds || MinecraftClient.getInstance().player == null) return;
         MinecraftClient client = MinecraftClient.getInstance();
-        Identifier startEvent = switch (VectorConfig.voiceStartSound) {
-            case "ping" -> Identifier.of("minecraft", "entity.experience_orb.pickup");
-            case "soft" -> Identifier.of("minecraft", "block.note_block.hat");
-            default -> Identifier.of("minecraft", "block.amethyst_block.chime");
-        };
+        Identifier startEvent = soundEvent(VectorConfig.voiceStartSound);
         client.getSoundManager().play(new PositionedSoundInstance(startEvent,
-                SoundCategory.MASTER, VectorConfig.soundVolume, 1.35f, Random.create(), false, 0,
+                SoundCategory.MASTER, VectorConfig.soundVolume, soundPitch(VectorConfig.voiceStartSound), Random.create(), false, 0,
                 net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
     }
 
     private static void playVoiceSound() {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null) return;
-        Identifier event = switch (VectorConfig.responseSound) {
-            case "ping" -> Identifier.of("minecraft", "entity.experience_orb.pickup");
-            case "soft" -> Identifier.of("minecraft", "block.note_block.hat");
-            default -> Identifier.of("minecraft", "block.amethyst_block.chime");
-        };
+        Identifier event = soundEvent(VectorConfig.responseSound);
         client.getSoundManager().play(new PositionedSoundInstance(event, SoundCategory.MASTER,
-                VectorConfig.soundVolume, 1.0f, Random.create(), false, 0,
+                VectorConfig.soundVolume, soundPitch(VectorConfig.responseSound), Random.create(), false, 0,
                 net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
+    }
+
+    private static Identifier soundEvent(String name) {
+        return Identifier.of("minecraft", switch (name) {
+            case "ping" -> "entity.experience_orb.pickup";
+            case "glass" -> "block.amethyst_block.hit";
+            case "pulse" -> "block.beacon.activate";
+            case "sonar" -> "block.note_block.pling";
+            case "bloom" -> "block.conduit.activate";
+            case "ripple" -> "block.respawn_anchor.charge";
+            default -> "block.note_block.hat";
+        });
+    }
+
+    private static float soundPitch(String name) {
+        return switch (name) {
+            case "glass" -> 1.12f;
+            case "pulse" -> 0.82f;
+            case "sonar" -> 1.28f;
+            case "bloom" -> 0.94f;
+            case "ripple" -> 0.72f;
+            default -> 1.0f;
+        };
     }
 
     public static void setProviderNotice(String value) { providerNotice = value == null ? "" : value; }
