@@ -42,27 +42,33 @@ public final class VectorClient implements ClientModInitializer {
                 text -> MinecraftClient.getInstance().execute(() -> {
                     MinecraftClient client = MinecraftClient.getInstance();
                     if (client.player != null) {
-                        client.player.sendMessage(Text.literal("§bVECTOR§7: §f" + text), false);
-                        if (GameActions.tryHandle(client, text)) return;
+                        VectorHud.setRequest(text);
+                        VectorHud.setResponse("Думаю над задачей...");
                         AIService.ask(text,
                                 answer -> MinecraftClient.getInstance().execute(() -> {
                                     MinecraftClient mc = MinecraftClient.getInstance();
-                                    if (mc.player != null) mc.player.sendMessage(Text.literal("§bVECTOR§7: §f" + answer), false);
+                                    if (mc.player != null) {
+                                        try {
+                                            GameAgent.acceptPlan(mc, answer);
+                                        } catch (Exception ex) {
+                                            VectorHud.setResponse("Не удалось разобрать план: " + ex.getMessage());
+                                        }
+                                    }
                                 }),
                                 error -> MinecraftClient.getInstance().execute(() -> {
-                                    MinecraftClient mc = MinecraftClient.getInstance();
-                                    if (mc.player != null) mc.player.sendMessage(Text.literal("§cVECTOR§7: §f" + error), false);
+                                    VectorHud.setResponse("Ошибка ИИ: " + error);
                                 }));
                     }
                 }),
                 error -> MinecraftClient.getInstance().execute(() -> {
                     MinecraftClient client = MinecraftClient.getInstance();
                     if (client.player != null) {
-                        client.player.sendMessage(Text.literal("§cVECTOR: " + error), false);
+                        VectorHud.setResponse("Ошибка распознавания: " + error);
                     }
                 }));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            GameAgent.tick(client);
             while (menuKey.wasPressed()) {
                 if (client.currentScreen == null) client.setScreen(new VectorScreen());
                 else if (client.currentScreen instanceof VectorScreen) client.setScreen(null);
@@ -79,6 +85,7 @@ public final class VectorClient implements ClientModInitializer {
         });
 
         HudRenderCallback.EVENT.register((drawContext, tickDelta) -> {
+            VectorHud.render(drawContext);
             if (recording && VectorConfig.showHud) {
                 String label = "VECTOR • RECORDING";
                 int x = 10;
