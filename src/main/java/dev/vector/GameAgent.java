@@ -8,6 +8,11 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.screen.slot.Slot;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.util.Identifier;
 
 public final class GameAgent {
     private static boolean waiting;
@@ -40,22 +45,72 @@ public final class GameAgent {
 
     private static String inventorySnapshot(MinecraftClient client) {
         if (client.player == null) return "Инвентарь недоступен.";
-        StringBuilder out = new StringBuilder("ИНВЕНТАРЬ (индексы 0..35; 0..8 — хотбар):\n");
+        StringBuilder out = new StringBuilder("ИНВЕНТАРЬ И ВЛОЖЕННЫЕ ПРЕДМЕТЫ:\\n");
         for (int i = 0; i < client.player.getInventory().size(); i++) {
             ItemStack stack = client.player.getInventory().getStack(i);
             if (stack.isEmpty()) continue;
-            out.append("slot=").append(i)
-                    .append("; id=").append(Registries.ITEM.getId(stack.getItem()))
-                    .append("; name=").append(stack.getName().getString())
-                    .append("; count=").append(stack.getCount())
-                    .append("; rarity=").append(stack.getRarity().name())
-                    .append("; damage=").append(stack.getDamage()).append("/").append(stack.getMaxDamage())
-                    .append("; enchanted=").append(stack.hasEnchantments());
-            if (stack.hasCustomName()) out.append("; custom_name=true");
-            out.append('\n');
+            appendStack(out, stack, "player_slot=" + i, true);
+        }
+
+        if (client.player.currentScreenHandler != client.player.playerScreenHandler) {
+            out.append("\\nОТКРЫТЫЙ ЭКРАН КОНТЕЙНЕРА (только просмотр, игрок открыл его сам):\\n");
+            int containerSlot = 0;
+            for (Slot slot : client.player.currentScreenHandler.slots) {
+                if (slot.inventory == client.player.getInventory()) continue;
+                ItemStack stack = slot.getStack();
+                if (!stack.isEmpty()) appendStack(out, stack, "container_slot=" + containerSlot, true);
+                containerSlot++;
+            }
+            if (containerSlot == 0) out.append("Внешние слоты контейнера не обнаружены.\\n");
+        } else {
+            out.append("\\nКонтейнер не открыт. Я не открываю сундуки самостоятельно.\\n");
         }
         out.append("Выбранный слот хотбара: ").append(client.player.getInventory().selectedSlot);
         return out.toString();
+    }
+
+    private static void appendStack(StringBuilder out, ItemStack stack, String location, boolean inspectNested) {
+        out.append(location)
+                .append("; id=").append(Registries.ITEM.getId(stack.getItem()))
+                .append("; name=").append(stack.getName().getString())
+                .append("; count=").append(stack.getCount())
+                .append("; rarity=").append(stack.getRarity().name())
+                .append("; damage=").append(stack.getDamage()).append("/").append(stack.getMaxDamage())
+                .append("; enchanted=").append(stack.hasEnchantments());
+        if (stack.hasCustomName()) out.append("; custom_name=true");
+        out.append('\\n');
+        if (inspectNested && stack.hasNbt()) {
+            NbtCompound nbt = stack.getNbt();
+            if (nbt != null) appendNestedItems(out, nbt, location + "/contents", 0);
+        }
+    }
+
+    private static void appendNestedItems(StringBuilder out, NbtElement element, String path, int depth) {
+        if (depth > 8) return;
+        if (element instanceof NbtCompound compound) {
+            if (compound.contains("id", NbtElement.STRING_TYPE)
+                    && (compound.contains("Count", NbtElement.BYTE_TYPE)
+                    || compound.contains("count", NbtElement.NUMBER_TYPE))) {
+                String rawId = compound.getString("id");
+                Identifier id = Identifier.tryParse(rawId);
+                if (id != null && Registries.ITEM.containsId(id)) {
+                    int count = compound.contains("Count", NbtElement.BYTE_TYPE)
+                            ? compound.getByte("Count") & 0xFF : compound.getInt("count");
+                    out.append("  nested_item at ").append(path)
+                            .append("; id=").append(id)
+                            .append("; name=").append(Registries.ITEM.get(id).getName().getString())
+                            .append("; count=").append(count).append('\\n');
+                }
+            }
+            for (String key : compound.getKeys()) {
+                NbtElement child = compound.get(key);
+                if (child != null) appendNestedItems(out, child, path + "/" + key, depth + 1);
+            }
+        } else if (element instanceof NbtList list) {
+            for (int i = 0; i < list.size(); i++) {
+                appendNestedItems(out, list.get(i), path + "[" + i + "]", depth + 1);
+            }
+        }
     }
 
     private static void acceptResponse(MinecraftClient client, String raw) {
