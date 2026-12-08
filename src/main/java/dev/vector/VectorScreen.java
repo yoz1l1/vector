@@ -26,7 +26,7 @@ public final class VectorScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context);
         panelWidth = Math.min(520, width - 24);
-        panelHeight = Math.min(300, height - 24);
+        panelHeight = Math.min(320, height - 24);
         panelX = (width - panelWidth) / 2;
         panelY = (height - panelHeight) / 2;
 
@@ -90,6 +90,7 @@ public final class VectorScreen extends Screen {
     }
 
     private void renderModules(DrawContext context, int x, int y) {
+        moduleY = y;
         drawModule(context, "VOICE INPUT", "ГОТОВ", "LOCAL");
         drawModule(context, "GROQ AI", "НЕ ПОДКЛЮЧЁН", "PLANNED");
         drawModule(context, "GEMINI FALLBACK", "НЕ ПОДКЛЮЧЁН", "PLANNED");
