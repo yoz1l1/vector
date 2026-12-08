@@ -798,7 +798,11 @@ public final class VectorScreen extends Screen {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
-    @Override public boolean charTyped(char chr, int modifiers) {\n        if (tab == Tab.PROMPT && promptFocused && !Character.isISOControl(chr) && promptDraft.length() < 12000) { promptDraft += chr; return true; }
+    @Override public boolean charTyped(char chr, int modifiers) {
+        if (tab == Tab.PROMPT && promptFocused && !Character.isISOControl(chr) && promptDraft.length() < 12000) {
+            promptDraft += chr;
+            return true;
+        }
         if (tab == Tab.VOICE && ttsKeyFocused && !Character.isISOControl(chr)) {
             if (keyDraft.length() < 256) keyDraft += chr;
             return true;
@@ -812,7 +816,18 @@ public final class VectorScreen extends Screen {
         return super.charTyped(chr, modifiers);
     }
 
-    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {\n        if (tab == Tab.PROMPT && promptFocused) {\n            if (keyCode == GLFW.GLFW_KEY_ESCAPE) { promptFocused = false; return true; }\n            if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_V && client != null) { String clip = client.keyboard.getClipboard(); if (clip != null) { int left = 12000 - promptDraft.length(); if (left > 0) promptDraft += clip.substring(0, Math.min(left, clip.length())); } return true; }\n            if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_A) { promptDraft = ""; return true; }\n            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) { if (!promptDraft.isEmpty()) promptDraft = promptDraft.substring(0, promptDraft.length() - 1); return true; }\n            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) { promptDraft += "\\n"; return true; }\n        }
+    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (tab == Tab.PROMPT && promptFocused) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) { promptFocused = false; return true; }
+            if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_V && client != null) {
+                String clip = client.keyboard.getClipboard();
+                if (clip != null) { int left = 12000 - promptDraft.length(); if (left > 0) promptDraft += clip.substring(0, Math.min(left, clip.length())); }
+                return true;
+            }
+            if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_A) { promptDraft = ""; return true; }
+            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) { if (!promptDraft.isEmpty()) promptDraft = promptDraft.substring(0, promptDraft.length() - 1); return true; }
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) { promptDraft += "\n"; return true; }
+        }
         if (tab == Tab.VOICE && ttsKeyFocused) {
             if (keyCode == GLFW.GLFW_KEY_ESCAPE) { ttsKeyFocused=false; return true; }
             if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_V && client != null) {
@@ -835,11 +850,12 @@ public final class VectorScreen extends Screen {
             if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_V && client != null) {
                 String clip=client.keyboard.getClipboard();
                 if (clip!=null) {
-                    String clean=clip.replaceAll("[\r\n\t]", "");
-                    if (groqKeyFocused) { int left=256-groqKeyDraft.length(); if(left>0) groqKeyDraft+=clean.substring(0,Math.min(clean.length(),left)); }
-                    if (geminiKeyFocused) { int left=256-geminiKeyDraft.length(); if(left>0) geminiKeyDraft+=clean.substring(0,Math.min(clean.length(),left)); }
-                    if (modelFocused) { int left=100-modelDraft.length(); if(left>0) modelDraft+=clean.substring(0,Math.min(clean.length(),left)); }
-                } return true;
+                    String clean=clip.replaceAll("[\\r\\n\\t]", "");
+                    if (groqKeyFocused) { int left=256-groqKeyDraft.length(); if(left>0) groqKeyDraft+=clean.substring(0,Math.min(left,clean.length())); }
+                    if (geminiKeyFocused) { int left=256-geminiKeyDraft.length(); if(left>0) geminiKeyDraft+=clean.substring(0,Math.min(left,clean.length())); }
+                    if (modelFocused) { int left=100-modelDraft.length(); if(left>0) modelDraft+=clean.substring(0,Math.min(left,clean.length())); }
+                }
+                return true;
             }
             if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_A) { if(groqKeyFocused)groqKeyDraft=""; if(geminiKeyFocused)geminiKeyDraft=""; if(modelFocused)modelDraft=""; return true; }
             if (keyCode == GLFW.GLFW_KEY_BACKSPACE) { if(groqKeyFocused&&!groqKeyDraft.isEmpty())groqKeyDraft=groqKeyDraft.substring(0,groqKeyDraft.length()-1); if(geminiKeyFocused&&!geminiKeyDraft.isEmpty())geminiKeyDraft=geminiKeyDraft.substring(0,geminiKeyDraft.length()-1); if(modelFocused&&!modelDraft.isEmpty())modelDraft=modelDraft.substring(0,modelDraft.length()-1); return true; }
