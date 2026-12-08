@@ -47,6 +47,7 @@ public final class VectorConfig {
     public static String geminiModel = "gemini-2.5-flash";
     public static boolean aiAutoFallback = true;
     public static String aiModel = "openai/gpt-oss-120b";
+    public static String customPrompt = "";
 
     private VectorConfig() {}
 
@@ -92,6 +93,7 @@ public final class VectorConfig {
             geminiModel = getString(json, "geminiModel", "gemini-2.5-flash");
             aiAutoFallback = getBoolean(json, "aiAutoFallback", true);
             aiModel = getString(json, "aiModel", "openai/gpt-oss-120b");
+            customPrompt = getString(json, "customPrompt", "");
         } catch (Exception exception) {
             System.err.println("[VECTOR] Не удалось прочитать config.json: " + exception.getMessage());
         }
@@ -131,6 +133,7 @@ public final class VectorConfig {
         json.addProperty("geminiModel", geminiModel);
         json.addProperty("aiAutoFallback", aiAutoFallback);
         json.addProperty("aiModel", aiModel);
+        json.addProperty("customPrompt", customPrompt);
         try {
             Files.createDirectories(file.getParent());
             Files.writeString(file, GSON.toJson(json), StandardCharsets.UTF_8);
