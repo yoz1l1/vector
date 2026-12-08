@@ -426,8 +426,27 @@ public final class VectorScreen extends Screen {
             VectorConfig.voiceEnabled = !VectorConfig.voiceEnabled; VectorConfig.save(); playUiSound(); return true;
         }
         if (tab == Tab.VOICE) {
-            if (inside(mx, my, x, y + 171, x + 145, y + 197)) { bindingAction = "ptt"; return true; }
-            if (inside(mx, my, x + 155, y + 171, x + 300, y + 197)) { bindingAction = "menu"; return true; }
+            if (inside(mx, my, x, y + 165, x + 145, y + 191)) { bindingAction = "ptt"; return true; }
+            if (inside(mx, my, x + 155, y + 165, x + 300, y + 191)) { bindingAction = "menu"; return true; }
+            if (inside(mx, my, x, y + 246, x + 145, y + 272)) {
+                VectorConfig.ttsEnabled = !VectorConfig.ttsEnabled;
+                if (!VectorConfig.ttsEnabled) VoiceOutput.stop();
+                VectorConfig.save(); playUiSound(); return true;
+            }
+            if (inside(mx, my, x + 155, y + 246, x + 300, y + 272)) {
+                java.util.List<String> voices = VoiceOutput.getVoices();
+                if (voices.isEmpty()) VoiceOutput.refreshVoices();
+                else {
+                    int current = voices.indexOf(VectorConfig.ttsVoice);
+                    VectorConfig.ttsVoice = voices.get((current + 1) % voices.size());
+                    VectorConfig.save();
+                }
+                playUiSound(); return true;
+            }
+            if (inside(mx, my, x, y + 281, x + 300, y + 307)) {
+                VoiceOutput.speak("Проверка голосового модуля V.E.C.T.O.R. Голосовая связь работает.");
+                return true;
+            }
         }
         if (tab == Tab.AI) {
             keyFocused = inside(mx, my, x, y + 133, x + 330, y + 160);
@@ -451,33 +470,25 @@ public final class VectorScreen extends Screen {
             return true;
         }
         if (tab == Tab.SETTINGS) {
-            int[] backgroundPalette = {0x182535,0x151A2C,0x202B32,0x2A2034,0x172C2B};
-            int[] accentPalette = {0x55D8FF,0xA78BFA,0x70E1B2,0xFFB86B,0xFF7EA8};
-            if (inside(mx,my,x+88,y+216,x+143,y+225)) {
-                int index = Math.max(0, Math.min(4, (int)((mx - (x+88)) / 11)));
-                VectorConfig.backgroundColor = backgroundPalette[index];
-            } else if (inside(mx,my,x+252,y+216,x+307,y+225)) {
-                int index = Math.max(0, Math.min(4, (int)((mx - (x+252)) / 11)));
-                VectorConfig.accentColor = accentPalette[index];
-            } else if (inside(mx,my,x+88,y+244,x+143,y+253)) {
-                int index = Math.max(0, Math.min(4, (int)((mx - (x+88)) / 11)));
-                VectorConfig.outlineColor = accentPalette[index];
-            } else if (inside(mx,my,x,y+125,x+154,y+149)) VectorConfig.showHud = !VectorConfig.showHud;
-            else if (inside(mx,my,x+164,y+125,x+318,y+149)) VectorConfig.notifications = !VectorConfig.notifications;
-            else if (inside(mx,my,x,y+153,x+154,y+177)) VectorConfig.voiceGender = "female".equals(VectorConfig.voiceGender) ? "male" : "female";
-            else if (inside(mx,my,x+164,y+153,x+318,y+177)) VectorConfig.uiSounds = !VectorConfig.uiSounds;
-            else if (inside(mx,my,x,y+181,x+154,y+205)) VectorConfig.voiceSounds = !VectorConfig.voiceSounds;
-            else if (inside(mx,my,x+164,y+181,x+318,y+205)) VectorConfig.soundVolume = VectorConfig.soundVolume >= 0.95f ? 0.1f : Math.min(1f, VectorConfig.soundVolume + 0.15f);
-            else if (inside(mx,my,x,y+209,x+154,y+233)) VectorConfig.backgroundColor = nextColor(VectorConfig.backgroundColor);
-            else if (inside(mx,my,x+164,y+209,x+318,y+233)) VectorConfig.accentColor = nextAccent(VectorConfig.accentColor);
-            else if (inside(mx,my,x,y+237,x+154,y+261)) VectorConfig.outlineColor = nextAccent(VectorConfig.outlineColor);
-            else if (inside(mx,my,x+164,y+237,x+318,y+261)) VectorConfig.backgroundOpacity = VectorConfig.backgroundOpacity >= 100 ? 45 : Math.min(100, VectorConfig.backgroundOpacity + 15);
-            else if (inside(mx,my,x,y+265,x+154,y+289)) VectorConfig.clickSound = nextSound(VectorConfig.clickSound);
-            else if (inside(mx,my,x+164,y+265,x+318,y+289)) VectorConfig.voiceStartSound = nextResponseSound(VectorConfig.voiceStartSound);
-            else if (inside(mx,my,x,y+293,x+154,y+317)) VectorConfig.responseSound = nextResponseSound(VectorConfig.responseSound);
-            else if (inside(mx,my,x+164,y+293,x+318,y+317)) { playPreviewSound(); return true; }
-            else if (inside(mx,my,x,y+321,x+154,y+345)) { playPreviewStartSound(); return true; }
-            else if (inside(mx,my,x+164,y+321,x+318,y+345)) { playUiSound(); return true; }
+            int[] backgrounds = {0x101820,0x182535,0x202B32,0x2A2034,0x172C2B,0x26364A,0x35252A,0x293044,0x183A45,0x243B35,0x3A3025,0x202020};
+            int[] accents = {0x55D8FF,0xA78BFA,0x70E1B2,0xFFB86B,0xFF7EA8,0xFFFFFF,0x7AA2F7,0xF7768E,0x9ECE6A,0xE0AF68,0xBB9AF7,0x2AC3DE};
+            if (inside(mx,my,x,y+142,x+132,y+152)) {
+                int index = Math.max(0, Math.min(backgrounds.length-1, (int)((mx-x)/11)));
+                VectorConfig.backgroundColor = backgrounds[index];
+            } else if (inside(mx,my,x,y+177,x+132,y+187)) {
+                int index = Math.max(0, Math.min(accents.length-1, (int)((mx-x)/11)));
+                VectorConfig.accentColor = accents[index];
+            } else if (inside(mx,my,x,y+212,x+132,y+222)) {
+                int index = Math.max(0, Math.min(accents.length-1, (int)((mx-x)/11)));
+                VectorConfig.outlineColor = accents[index];
+            } else if (inside(mx,my,x,y+239,x+300,y+261)) {
+                sliderTarget = "volume"; setSliderValue(mx); VectorConfig.save(); return true;
+            } else if (inside(mx,my,x,y+275,x+300,y+297)) {
+                sliderTarget = "opacity"; setSliderValue(mx); VectorConfig.save(); return true;
+            } else if (inside(mx,my,x,y+62,x+145,y+86)) VectorConfig.showHud = !VectorConfig.showHud;
+            else if (inside(mx,my,x+155,y+62,x+300,y+86)) VectorConfig.notifications = !VectorConfig.notifications;
+            else if (inside(mx,my,x,y+91,x+145,y+115)) VectorConfig.voiceGender = "female".equals(VectorConfig.voiceGender) ? "male" : "female";
+            else if (inside(mx,my,x+155,y+91,x+300,y+115)) VectorConfig.uiSounds = !VectorConfig.uiSounds;
             else return super.mouseClicked(mx,my,button);
             VectorConfig.save(); playUiSound(); return true;
         }
@@ -510,6 +521,25 @@ public final class VectorScreen extends Screen {
     }
     private String nextSound(String current) { return switch(current) { case "digital" -> "soft"; case "soft" -> "click"; default -> "digital"; }; }
     private String nextResponseSound(String current) { return switch(current) { case "chime" -> "ping"; case "ping" -> "soft"; default -> "chime"; }; }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        if (button == 0 && tab == Tab.SETTINGS && sliderTarget != null) {
+            setSliderValue(mouseX);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0 && sliderTarget != null) {
+            sliderTarget = null;
+            VectorConfig.save();
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
 
     @Override public boolean charTyped(char chr, int modifiers) {
         if (tab == Tab.AI && (keyFocused || modelFocused) && !Character.isISOControl(chr)) {
