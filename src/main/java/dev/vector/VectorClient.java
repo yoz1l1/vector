@@ -99,15 +99,20 @@ public final class VectorClient implements ClientModInitializer {
             if (recording && VectorConfig.showHud) {
                 long now = System.currentTimeMillis();
                 String keyName = org.lwjgl.glfw.GLFW.glfwGetKeyName(VectorConfig.pushToTalkKey, 0);
-                String label = "REC  •  " + (keyName == null ? "KEY" : keyName.toUpperCase(java.util.Locale.ROOT));
-                int width = MinecraftClient.getInstance().textRenderer.getWidth(label) + 24;
+                String label = "REC  ·  " + (keyName == null ? "KEY" : keyName.toUpperCase(java.util.Locale.ROOT));
+                int textWidth = MinecraftClient.getInstance().textRenderer.getWidth(label);
+                int width = textWidth + 55;
                 int x = (drawContext.getScaledWindowWidth() - width) / 2, y = 18;
-                int pulse = (int)(145 + 70 * (0.5 + 0.5 * Math.sin(now / 170.0)));
-                drawRounded(drawContext, x, y, width, 18, 0xD914202C);
-                drawRounded(drawContext, x, y, width, 2, (pulse << 24) | 0x00FF6B8A);
-                drawContext.fill(x + 8, y + 7, x + 12, y + 11, 0xFFFF6B8A);
+                drawRounded(drawContext, x, y, width, 22, 0xE817202B);
+                drawRounded(drawContext, x + 7, y + 8, 5, 5, 0xFFFF647F);
                 drawContext.drawText(MinecraftClient.getInstance().textRenderer,
-                        Text.literal(label), x + 17, y + 5, 0xFFEAF4FA, false);
+                        Text.literal(label), x + 18, y + 7, 0xFFF1F6FA, false);
+                int barsX = x + 23 + textWidth;
+                for (int i = 0; i < 5; i++) {
+                    int barHeight = 4 + (int)(Math.abs(Math.sin(now / 115.0 + i * 0.9)) * 10);
+                    drawContext.fill(barsX + i * 5, y + 11 - barHeight / 2,
+                            barsX + i * 5 + 3, y + 11 + (barHeight + 1) / 2, 0xFF63D8F2);
+                }
             }
         });
     }
