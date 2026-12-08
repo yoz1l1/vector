@@ -20,6 +20,9 @@ public final class VectorScreen extends Screen {
     private long openedAt = System.currentTimeMillis();
     private long tabChangedAt = openedAt;
     private int moduleY;
+    private final float[] tabHover = new float[5];
+    private double pointerX, pointerY, lastClickX, lastClickY;
+    private long lastClickAt;
 
     public VectorScreen() {
         super(Text.literal("V.E.C.T.O.R."));
@@ -31,6 +34,8 @@ public final class VectorScreen extends Screen {
     @Override
     public void render(DrawContext c, int mouseX, int mouseY, float delta) {
         renderBackground(c, mouseX, mouseY, delta);
+        pointerX = mouseX;
+        pointerY = mouseY;
         panelWidth = Math.min(760, width - 24);
         panelHeight = Math.min(440, height - 24);
         panelX = (width - panelWidth) / 2;
@@ -67,7 +72,8 @@ public final class VectorScreen extends Screen {
             int ty = panelY + 69 + i * 43;
             boolean selected = tab == Tab.values()[i];
             boolean hover = inside(mouseX, mouseY, panelX + 17, ty - 7, panelX + sidebarWidth - 8, ty + 22);
-            float scale = hover ? 1.025f : 1.0f;
+            tabHover[i] = MathHelper.clamp(tabHover[i] + (hover ? 0.18f : -0.18f), 0f, 1f);
+            float scale = 1.0f + 0.025f * ease(tabHover[i]);
             float centerX = panelX + 80f, centerY = ty + 7f;
             c.getMatrices().push();
             c.getMatrices().translate(centerX, centerY, 0);
@@ -206,9 +212,12 @@ public final class VectorScreen extends Screen {
         drawButton(c, x + 164, y + 153, 154, 24, "UI-ЗВУКИ", accent);
         drawButton(c, x, y + 181, 154, 24, "ГОЛОСОВЫЕ ЗВУКИ", accent);
         drawButton(c, x + 164, y + 181, 154, 24, "ГРОМКОСТЬ +", accent);
-        drawButton(c, x, y + 209, 154, 24, "ЦВЕТ ФОНА", accent);
-        drawButton(c, x + 164, y + 209, 154, 24, "ЦВЕТ АКЦЕНТА", accent);
+        drawButton(c, x, y + 209, 154, 24, "ФОН", accent);
+        drawPalette(c, x + 88, y + 216, new int[]{0x182535,0x151A2C,0x202B32,0x2A2034,0x172C2B}, VectorConfig.backgroundColor);
+        drawButton(c, x + 164, y + 209, 154, 24, "АКЦЕНТ", accent);
+        drawPalette(c, x + 252, y + 216, new int[]{0x55D8FF,0xA78BFA,0x70E1B2,0xFFB86B,0xFF7EA8}, VectorConfig.accentColor);
         drawButton(c, x, y + 237, 154, 24, "ОКАНТОВКА", accent);
+        drawPalette(c, x + 88, y + 244, new int[]{0x55D8FF,0xA78BFA,0x70E1B2,0xFFB86B,0xFF7EA8}, VectorConfig.outlineColor);
         drawButton(c, x + 164, y + 237, 154, 24, "ПРОЗРАЧНОСТЬ", accent);
         drawButton(c, x, y + 265, 154, 24, "ЗВУК КЛИКА", accent);
         drawButton(c, x + 164, y + 265, 154, 24, "ЗВУК ОТВЕТА", accent);
@@ -232,9 +241,31 @@ public final class VectorScreen extends Screen {
     }
 
     private void drawButton(DrawContext c, int x, int y, int w, int h, String label, int accent) {
-        c.fill(x, y, x + w, y + h, 0xAA40596C);
+        boolean hover = inside(pointerX, pointerY, x, y, x + w, y + h);
+        float scale = hover ? 1.018f : 1.0f;
+        c.getMatrices().push();
+        c.getMatrices().translate(x + w / 2.0, y + h / 2.0, 0);
+        c.getMatrices().scale(scale, scale, 1f);
+        c.getMatrices().translate(-(x + w / 2.0), -(y + h / 2.0), 0);
+        c.fill(x, y, x + w, y + h, hover ? 0xCC526F83 : 0xAA40596C);
         c.fill(x, y, x + 2, y + h, accent);
+        if (hover) c.fill(x + 2, y, x + w, y + 1, 0x887DEBFF);
+        if (System.currentTimeMillis() - lastClickAt < 150 && inside(lastClickX, lastClickY, x, y, x + w, y + h)) {
+            c.fill(x, y, x + w, y + h, 0x553FFFFFFF);
+        }
         c.drawText(textRenderer, Text.literal(label), x + 9, y + (h - 8) / 2, 0xFFFFFFFF, false);
+        c.getMatrices().pop();
+    }
+
+    private void drawPalette(DrawContext c, int x, int y, int[] colors, int selected) {
+        for (int i = 0; i < colors.length; i++) {
+            int sx = x + i * 11;
+            c.fill(sx, y, sx + 9, y + 9, 0xFF000000 | colors[i]);
+            if (colors[i] == selected) {
+                c.fill(sx - 1, y - 1, sx + 10, y, 0xFFFFFFFF);
+                c.fill(sx - 1, y + 9, sx + 10, y + 10, 0xFFFFFFFF);
+            }
+        }
     }
 
     private void drawInput(DrawContext c, int x, int y, int w, int h, String value, boolean focused) {
@@ -290,6 +321,7 @@ public final class VectorScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0) return super.mouseClicked(mx, my, button);
+        lastClickX = mx; lastClickY = my; lastClickAt = System.currentTimeMillis();
         for (int i = 0; i < Tab.values().length; i++) {
             int ty = panelY + 69 + i * 43;
             if (inside(mx, my, panelX + 17, ty - 7, panelX + 146, ty + 22)) {
@@ -322,7 +354,18 @@ public final class VectorScreen extends Screen {
             return true;
         }
         if (tab == Tab.SETTINGS) {
-            if (inside(mx,my,x,y+125,x+154,y+149)) VectorConfig.showHud = !VectorConfig.showHud;
+            int[] backgroundPalette = {0x182535,0x151A2C,0x202B32,0x2A2034,0x172C2B};
+            int[] accentPalette = {0x55D8FF,0xA78BFA,0x70E1B2,0xFFB86B,0xFF7EA8};
+            if (inside(mx,my,x+88,y+216,x+143,y+225)) {
+                int index = Math.max(0, Math.min(4, (int)((mx - (x+88)) / 11)));
+                VectorConfig.backgroundColor = backgroundPalette[index];
+            } else if (inside(mx,my,x+252,y+216,x+307,y+225)) {
+                int index = Math.max(0, Math.min(4, (int)((mx - (x+252)) / 11)));
+                VectorConfig.accentColor = accentPalette[index];
+            } else if (inside(mx,my,x+88,y+244,x+143,y+253)) {
+                int index = Math.max(0, Math.min(4, (int)((mx - (x+88)) / 11)));
+                VectorConfig.outlineColor = accentPalette[index];
+            } else if (inside(mx,my,x,y+125,x+154,y+149)) VectorConfig.showHud = !VectorConfig.showHud;
             else if (inside(mx,my,x+164,y+125,x+318,y+149)) VectorConfig.notifications = !VectorConfig.notifications;
             else if (inside(mx,my,x,y+153,x+154,y+177)) VectorConfig.addressStyle = "neutral".equals(VectorConfig.addressStyle) ? "master" : "master".equals(VectorConfig.addressStyle) ? "mistress" : "neutral";
             else if (inside(mx,my,x+164,y+153,x+318,y+177)) VectorConfig.uiSounds = !VectorConfig.uiSounds;
