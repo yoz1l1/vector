@@ -26,7 +26,7 @@ public final class VectorConfig {
     public static int accentColor = 0x55D8FF;
     public static int outlineColor = 0x527A91;
     public static int backgroundOpacity = 82;
-    public static float uiScale = 0.67f;
+    public static float uiScale = 0.82f;
     public static boolean uiSounds = true;
     public static boolean voiceSounds = true;
     public static float soundVolume = 0.65f;
