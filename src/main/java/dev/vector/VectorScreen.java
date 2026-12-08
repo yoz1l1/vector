@@ -22,6 +22,7 @@ public final class VectorScreen extends Screen {
     private int moduleY;
     private final float[] tabHover = new float[6];
     private String bindingAction;
+    private String sliderTarget;
     private double pointerX, pointerY, lastClickX, lastClickY;
     private long lastClickAt;
 
@@ -187,14 +188,29 @@ public final class VectorScreen extends Screen {
 
     private void renderVoice(DrawContext c, int x, int y, int accent) {
         drawLine(c, "СОСТОЯНИЕ", VectorConfig.voiceEnabled ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН", x, y);
-        drawLine(c, "КЛАВИША ЗАПИСИ", keyName(VectorConfig.pushToTalkKey) + " / УДЕРЖИВАТЬ", x, y + 31);
-        drawLine(c, "КЛАВИША МЕНЮ", keyName(VectorConfig.menuKey), x, y + 62);
-        drawLine(c, "РАСПОЗНАВАНИЕ", "VOSK / 16 KHZ / MONO", x, y + 62);
-        drawLine(c, "ОБРАБОТКА", "ЛОКАЛЬНО НА ПК", x, y + 93);
-        drawButton(c, x, y + 133, 300, 28, VectorConfig.voiceEnabled ? "ОТКЛЮЧИТЬ ГОЛОС" : "ВКЛЮЧИТЬ ГОЛОС", accent);
-        drawButton(c, x, y + 171, 145, 26, bindingAction != null && bindingAction.equals("ptt") ? "НАЖМИ КЛАВИШУ..." : "БИНД ЗАПИСИ", accent);
-        drawButton(c, x + 155, y + 171, 145, 26, bindingAction != null && bindingAction.equals("menu") ? "НАЖМИ КЛАВИШУ..." : "БИНД МЕНЮ", accent);
-        c.drawText(textRenderer, Text.literal("Удерживай назначенную клавишу для записи; отпусти для отправки."), x, y + 211, 0xFFBFD0DC, false);
+        drawLine(c, "КЛАВИША ЗАПИСИ", keyName(VectorConfig.pushToTalkKey) + " / УДЕРЖИВАТЬ", x, y + 25);
+        drawLine(c, "КЛАВИША МЕНЮ", keyName(VectorConfig.menuKey), x, y + 50);
+        drawLine(c, "РАСПОЗНАВАНИЕ", "VOSK / 16 KHZ / MONO", x, y + 75);
+        drawLine(c, "ОБРАБОТКА", "ЛОКАЛЬНО НА ПК", x, y + 100);
+        drawButton(c, x, y + 130, 300, 26, VectorConfig.voiceEnabled ? "ОТКЛЮЧИТЬ МИКРОФОН" : "ВКЛЮЧИТЬ МИКРОФОН", accent);
+        drawButton(c, x, y + 165, 145, 26, bindingAction != null && bindingAction.equals("ptt") ? "НАЖМИ КЛАВИШУ..." : "БИНД ЗАПИСИ", accent);
+        drawButton(c, x + 155, y + 165, 145, 26, bindingAction != null && bindingAction.equals("menu") ? "НАЖМИ КЛАВИШУ..." : "БИНД МЕНЮ", accent);
+        drawLine(c, "ОЗВУЧКА ОТВЕТОВ", VectorConfig.ttsEnabled ? "ВКЛЮЧЕНА" : "ВЫКЛЮЧЕНА", x, y + 205);
+        drawLine(c, "СИСТЕМНЫЙ ГОЛОС", currentVoiceLabel(), x, y + 225);
+        drawButton(c, x, y + 246, 145, 26, VectorConfig.ttsEnabled ? "TTS: ВКЛЮЧЁН" : "TTS: ВЫКЛЮЧЕН", accent);
+        drawButton(c, x + 155, y + 246, 145, 26, "СМЕНИТЬ ГОЛОС", accent);
+        drawButton(c, x, y + 281, 300, 26, "ПРОВЕРИТЬ ЗВУЧАНИЕ", accent);
+        c.drawText(textRenderer, Text.literal(VoiceOutput.getVoices().isEmpty()
+                ? (VoiceOutput.getLastError().isBlank() ? "Поиск голосов Windows..." : VoiceOutput.getLastError())
+                : "Используются голоса, установленные в Windows. Озвучка работает локально."),
+                x, y + 317, 0xFFBFD0DC, false);
+    }
+
+    private String currentVoiceLabel() {
+        String selected = VectorConfig.ttsVoice;
+        if (selected == null || selected.isBlank()) selected = "По умолчанию Windows";
+        if (selected.length() > 35) selected = selected.substring(0, 32) + "...";
+        return selected;
     }
 
     private void renderAI(DrawContext c, int x, int y, int accent) {
@@ -223,31 +239,26 @@ public final class VectorScreen extends Screen {
     }
 
     private void renderSettings(DrawContext c, int x, int y, int accent) {
-        drawLine(c, "ИНДИКАТОР HUD", VectorConfig.showHud ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН", x, y);
+        drawLine(c, "HUD", VectorConfig.showHud ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН", x, y);
         drawLine(c, "УВЕДОМЛЕНИЯ", VectorConfig.notifications ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 20);
-        drawLine(c, "ПОЛ", "female".equals(VectorConfig.voiceGender) ? "ЖЕНСКИЙ" : "МУЖСКОЙ", x, y + 40);
-        drawLine(c, "ЗВУКИ ИНТЕРФЕЙСА", VectorConfig.uiSounds ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 60);
-        drawLine(c, "ЗВУКИ ГОЛОСА", VectorConfig.voiceSounds ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 80);
-        drawLine(c, "ГРОМКОСТЬ", Math.round(VectorConfig.soundVolume * 100) + "%", x, y + 100);
-        drawButton(c, x, y + 125, 154, 24, "HUD: ВКЛ / ВЫКЛ", accent);
-        drawButton(c, x + 164, y + 125, 154, 24, "УВЕДОМЛЕНИЯ", accent);
-        drawButton(c, x, y + 153, 154, 24, "ПОЛ: " + ("female".equals(VectorConfig.voiceGender) ? "ЖЕНСКИЙ" : "МУЖСКОЙ"), accent);
-        drawButton(c, x + 164, y + 153, 154, 24, "UI-ЗВУКИ", accent);
-        drawButton(c, x, y + 181, 154, 24, "ГОЛОСОВЫЕ ЗВУКИ", accent);
-        drawButton(c, x + 164, y + 181, 154, 24, "ГРОМКОСТЬ +", accent);
-        drawButton(c, x, y + 209, 154, 24, "ФОН", accent);
-        drawPalette(c, x + 88, y + 216, new int[]{0x182535,0x151A2C,0x202B32,0x2A2034,0x172C2B}, VectorConfig.backgroundColor);
-        drawButton(c, x + 164, y + 209, 154, 24, "АКЦЕНТ", accent);
-        drawPalette(c, x + 252, y + 216, new int[]{0x55D8FF,0xA78BFA,0x70E1B2,0xFFB86B,0xFF7EA8}, VectorConfig.accentColor);
-        drawButton(c, x, y + 237, 154, 24, "ОКАНТОВКА", accent);
-        drawPalette(c, x + 88, y + 244, new int[]{0x55D8FF,0xA78BFA,0x70E1B2,0xFFB86B,0xFF7EA8}, VectorConfig.outlineColor);
-        drawButton(c, x + 164, y + 237, 154, 24, "ПРОЗРАЧНОСТЬ", accent);
-        drawButton(c, x, y + 265, 154, 24, "ЗВУК КЛИКА", accent);
-        drawButton(c, x + 164, y + 265, 154, 24, "ЗВУК СТАРТА", accent);
-        drawButton(c, x, y + 293, 154, 24, "ЗВУК ОТВЕТА", accent);
-        drawButton(c, x + 164, y + 293, 154, 24, "ТЕСТ ОТВЕТА", accent);
-        drawButton(c, x, y + 321, 154, 24, "ТЕСТ ЗВУКА СТАРТА", accent);
-        drawButton(c, x + 164, y + 321, 154, 24, "ТЕСТ ЗВУКА КЛИКА", accent);
+        drawLine(c, "ПОЛ ГОЛОСА", "female".equals(VectorConfig.voiceGender) ? "ЖЕНСКИЙ" : "МУЖСКОЙ", x, y + 40);
+        drawButton(c, x, y + 62, 145, 24, "HUD: ВКЛ / ВЫКЛ", accent);
+        drawButton(c, x + 155, y + 62, 145, 24, "УВЕДОМЛЕНИЯ", accent);
+        drawButton(c, x, y + 91, 145, 24, "ПОЛ: " + ("female".equals(VectorConfig.voiceGender) ? "ЖЕНСКИЙ" : "МУЖСКОЙ"), accent);
+        drawButton(c, x + 155, y + 91, 145, 24, "UI-ЗВУКИ: " + (VectorConfig.uiSounds ? "ВКЛ" : "ВЫКЛ"), accent);
+
+        int[] backgrounds = {0x101820,0x182535,0x202B32,0x2A2034,0x172C2B,0x26364A,0x35252A,0x293044,0x183A45,0x243B35,0x3A3025,0x202020};
+        int[] accents = {0x55D8FF,0xA78BFA,0x70E1B2,0xFFB86B,0xFF7EA8,0xFFFFFF,0x7AA2F7,0xF7768E,0x9ECE6A,0xE0AF68,0xBB9AF7,0x2AC3DE};
+        c.drawText(textRenderer, Text.literal("ЦВЕТ ФОНА"), x, y + 128, 0xFFD0DFE9, false);
+        drawPalette(c, x, y + 142, backgrounds, VectorConfig.backgroundColor);
+        c.drawText(textRenderer, Text.literal("ЦВЕТ АКЦЕНТА"), x, y + 163, 0xFFD0DFE9, false);
+        drawPalette(c, x, y + 177, accents, VectorConfig.accentColor);
+        c.drawText(textRenderer, Text.literal("ЦВЕТ ОКАНТОВКИ"), x, y + 198, 0xFFD0DFE9, false);
+        drawPalette(c, x, y + 212, accents, VectorConfig.outlineColor);
+
+        drawSlider(c, x, y + 239, 300, "ГРОМКОСТЬ ИНТЕРФЕЙСА", VectorConfig.soundVolume);
+        drawSlider(c, x, y + 275, 300, "ПРОЗРАЧНОСТЬ ФОНА",
+                (VectorConfig.backgroundOpacity - 35) / 65.0f);
     }
 
     private void renderSounds(DrawContext c, int x, int y, int accent) {
@@ -304,6 +315,26 @@ public final class VectorScreen extends Screen {
         }
         c.drawText(textRenderer, Text.literal(label), x + 9, y + (h - 8) / 2, 0xFFFFFFFF, false);
         c.getMatrices().pop();
+    }
+
+    private void drawSlider(DrawContext c, int x, int y, int width, String label, float value) {
+        float clamped = Math.max(0f, Math.min(1f, value));
+        c.drawText(textRenderer, Text.literal(label), x, y, 0xFFD0DFE9, false);
+        String percent = Math.round(clamped * 100f) + "%";
+        c.drawText(textRenderer, Text.literal(percent), x + width - textRenderer.getWidth(percent), y, 0xFF8BE0FF, false);
+        int trackY = y + 14;
+        drawRounded(c, x, trackY, width, 6, 3, 0xFF263B4A);
+        drawRounded(c, x, trackY, Math.max(6, Math.round(width * clamped)), 6, 3, 0xFF55D8FF);
+        int knobX = x + Math.round((width - 8) * clamped);
+        drawRounded(c, knobX, trackY - 3, 8, 12, 4, 0xFFFFFFFF);
+    }
+
+    private void setSliderValue(double mouseX) {
+        int x = panelX + 186;
+        float value = (float)Math.max(0.0, Math.min(1.0, (mouseX - x) / 300.0));
+        if ("volume".equals(sliderTarget)) VectorConfig.soundVolume = value;
+        else if ("opacity".equals(sliderTarget)) VectorConfig.backgroundOpacity = 35 + Math.round(value * 65f);
+        VectorConfig.save();
     }
 
     private void drawPalette(DrawContext c, int x, int y, int[] colors, int selected) {
