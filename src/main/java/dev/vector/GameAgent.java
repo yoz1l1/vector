@@ -20,8 +20,11 @@ public final class GameAgent {
     private static PendingBagTransfer pendingBag;
 
     private static final class PendingBagTransfer {
-        final String itemName; final int targetSlot; final boolean toHand; int ticks;
-        PendingBagTransfer(String itemName, int targetSlot, boolean toHand) { this.itemName=itemName; this.targetSlot=targetSlot; this.toHand=toHand; }
+        final String itemName; final int targetSlot; final boolean toHand; final int originalSlot; final int hotbarSlot; int ticks;
+        PendingBagTransfer(String itemName, int targetSlot, boolean toHand, int originalSlot, int hotbarSlot) {
+            this.itemName=itemName; this.targetSlot=targetSlot; this.toHand=toHand;
+            this.originalSlot=originalSlot; this.hotbarSlot=hotbarSlot;
+        }
     }
 
     private GameAgent() {}
@@ -283,12 +286,8 @@ public final class GameAgent {
         if (sourceScreenSlot < 0) throw new IllegalArgumentException("Не удалось найти слот сумки.");
         int hotbar = client.player.getInventory().selectedSlot;
         if (inventorySlot != hotbar) click(client, sourceScreenSlot, hotbar, SlotActionType.SWAP);
-        net.minecraft.util.ActionResult result = client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
-        if (!result.isAccepted()) {
-            if (inventorySlot != hotbar) click(client, sourceScreenSlot, hotbar, SlotActionType.SWAP);
-            throw new IllegalArgumentException("Сервер отклонил использование сумки.");
-        }
-        pendingBag = new PendingBagTransfer(itemName.trim(), targetSlot, toHand);
+        client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
+        pendingBag = new PendingBagTransfer(itemName.trim(), targetSlot, toHand, inventorySlot, hotbar);
         VectorHud.setResponse("Открываю сумку через правый клик...");
     }
 
@@ -300,13 +299,20 @@ public final class GameAgent {
         return -1;
     }
 
+    private static void restoreBagSlot(MinecraftClient client, PendingBagTransfer task) {
+        if (task.originalSlot == task.hotbarSlot) return;
+        int originalScreen = findPlayerScreenSlot(client, task.originalSlot);
+        if (originalScreen >= 0) click(client, originalScreen, task.hotbarSlot, SlotActionType.SWAP);
+    }
+
     private static void finishBagTransfer(MinecraftClient client) {
         PendingBagTransfer task = pendingBag;
         if (task == null) return;
         if (client.player.currentScreenHandler == client.player.playerScreenHandler) {
             if (++task.ticks > 40) {
+                restoreBagSlot(client, task);
                 pendingBag = null;
-                VectorHud.setResponse("Сервер не открыл интерфейс сумки. Предмет не изменён.");
+                VectorHud.setResponse("Сервер не открыл интерфейс сумки. Сумка возвращена в исходный слот.");
             }
             return;
         }
@@ -320,6 +326,7 @@ public final class GameAgent {
                 click(client, i, 0, SlotActionType.QUICK_MOVE);
                 if (slot.getStack().isEmpty()) moved++;
             }
+            restoreBagSlot(client, task);
             client.player.closeHandledScreen();
             pendingBag = null;
             VectorHud.setResponse("Перенос из сумки завершён. Обработано слотов: " + moved + ".");
@@ -335,6 +342,7 @@ public final class GameAgent {
             if (wanted.equals(display) || wanted.equals(id)) { sourceScreenSlot = i; break; }
         }
         if (sourceScreenSlot < 0) {
+            restoreBagSlot(client, task);
             client.player.closeHandledScreen(); pendingBag = null;
             VectorHud.setResponse("Предмет с таким точным именем не найден в открытой сумке.");
             return;
@@ -346,6 +354,7 @@ public final class GameAgent {
             if (occupied) {
                 for (int i=0;i<36;i++) if (i != hotbar && client.player.getInventory().getStack(i).isEmpty()) { spare=i; break; }
                 if (spare < 0) {
+                    restoreBagSlot(client, task);
                     client.player.closeHandledScreen(); pendingBag=null;
                     VectorHud.setResponse("Нет свободного места, чтобы сохранить предмет из активной руки.");
                     return;
@@ -368,6 +377,7 @@ public final class GameAgent {
             int destinationScreen = destination < 0 ? -1 : findPlayerScreenSlot(client, destination);
             if (destination < 0 || destination > 35 || destinationScreen < 0
                     || !client.player.currentScreenHandler.slots.get(destinationScreen).getStack().isEmpty()) {
+                restoreBagSlot(client, task);
                 client.player.closeHandledScreen(); pendingBag=null;
                 VectorHud.setResponse("Нет свободного или доступного целевого слота в инвентаре.");
                 return;
@@ -375,9 +385,10 @@ public final class GameAgent {
             click(client, sourceScreenSlot, 0, SlotActionType.PICKUP);
             click(client, destinationScreen, 0, SlotActionType.PICKUP);
         }
+        restoreBagSlot(client, task);
         client.player.closeHandledScreen();
         pendingBag = null;
-        VectorHud.setResponse("Предмет извлечён из сумки. Сама сумка осталась в инвентаре.");
+        VectorHud.setResponse("Предмет извлечён из сумки. Сама сумка осталась в исходном слоте.");
     }
 
     public static void tick(MinecraftClient client) {
