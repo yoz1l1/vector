@@ -148,29 +148,34 @@ public final class VectorScreen extends Screen {
         int r = 76;
         int ar = (accent >> 16) & 255, ag = (accent >> 8) & 255, ab = accent & 255;
 
-        // Soft outer aura, built from horizontal bands to keep rendering inexpensive.
+        // Low-cost scanline shading keeps the large animated sphere smooth
+        // without thousands of per-pixel GUI draw calls every frame.
         for (int yy = -r - 18; yy <= r + 18; yy += 2) {
             double ny = Math.abs((double) yy / (r + 18));
             int half = (int) (Math.sqrt(Math.max(0.0, 1.0 - ny * ny)) * (r + 18));
-            int alpha = Math.max(0, (int) (24 * (1.0 - ny)));
-            if (alpha > 0) c.fill(cx - half, cy + yy, cx + half, cy + yy + 2, (alpha << 24) | (accent & 0xFFFFFF));
+            int alpha = Math.max(0, (int) (22 * (1.0 - ny)));
+            if (alpha > 0) c.fill(cx - half, cy + yy, cx + half, cy + yy + 2,
+                    (alpha << 24) | (accent & 0xFFFFFF));
         }
 
-        // Main sphere with a shaded scanline gradient.
         for (int yy = -r; yy <= r; yy += 2) {
             double ny = (double) yy / r;
             double edge = Math.sqrt(Math.max(0.0, 1.0 - ny * ny));
             int half = (int) (edge * r);
-            for (int xx = -half; xx <= half; xx += 2) {
-                double nx = (double) xx / r;
-                double light = Math.max(0.0, 1.0 - Math.sqrt((nx + 0.34) * (nx + 0.34) + (ny + 0.38) * (ny + 0.38)) * 0.92);
-                double shade = 0.28 + 0.42 * edge + 0.42 * light;
-                int shimmer = (int) (Math.sin(time / 430.0 + yy * 0.07 + xx * 0.035) * 5);
-                int rr = Math.max(0, Math.min(255, (int) (ar * shade) + shimmer));
-                int gg = Math.max(0, Math.min(255, (int) (ag * shade) + shimmer));
-                int bb = Math.max(0, Math.min(255, (int) (ab * shade) + shimmer));
-                c.fill(cx + xx, cy + yy, cx + xx + 2, cy + yy + 2, 0xE8000000 | (rr << 16) | (gg << 8) | bb);
-            }
+            double highlight = Math.max(0.0, 1.0 - Math.abs(ny + 0.38) * 1.65);
+            double leftShade = 0.30 + 0.38 * edge + 0.30 * highlight;
+            double rightShade = 0.22 + 0.48 * edge;
+            int shimmer = (int) (Math.sin(time / 430.0 + yy * 0.08) * 4);
+            int left = 0xE8000000
+                    | (Math.min(255, (int)(ar * leftShade) + shimmer) << 16)
+                    | (Math.min(255, (int)(ag * leftShade) + shimmer) << 8)
+                    | Math.min(255, (int)(ab * leftShade) + shimmer);
+            int right = 0xE8000000
+                    | (Math.min(255, (int)(ar * rightShade) + shimmer) << 16)
+                    | (Math.min(255, (int)(ag * rightShade) + shimmer) << 8)
+                    | Math.min(255, (int)(ab * rightShade) + shimmer);
+            c.fill(cx - half, cy + yy, cx, cy + yy + 2, left);
+            c.fill(cx, cy + yy, cx + half, cy + yy + 2, right);
         }
 
         // Two orbital rings and animated signal nodes.
