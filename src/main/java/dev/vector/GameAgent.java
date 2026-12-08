@@ -110,10 +110,50 @@ public final class GameAgent {
                 NbtCompound publicValues = nbt.getCompound("PublicBukkitValues");
                 if (publicValues.contains("bags:bag-name")) out.append("; bag_name=").append(publicValues.getString("bags:bag-name"));
                 if (publicValues.contains("bags:bag-size")) out.append("; bag_size=").append(publicValues.getInt("bags:bag-size"));
+                if (nbt.contains("CustomModelData")) out.append("; custom_model_data=").append(nbt.getInt("CustomModelData"));
+                appendLoreMetadata(out, nbt);
                 out.append('\n');
                 if (inspectNested) appendNestedItems(out, nbt, location + "/contents", 0);
             }
         } else out.append('\n');
+    }
+
+    private static void appendLoreMetadata(StringBuilder out, NbtCompound itemNbt) {
+        if (!itemNbt.contains("display", NbtElement.COMPOUND_TYPE)) return;
+        NbtCompound display = itemNbt.getCompound("display");
+        if (display.contains("Lore", NbtElement.LIST_TYPE))
+            appendLoreList(out, display.getList("Lore", NbtElement.STRING_TYPE));
+    }
+
+    private static void appendLoreList(StringBuilder out, NbtList lore) {
+        for (int i = 0; i < lore.size(); i++) {
+            String raw = lore.getString(i);
+            String plain = extractJsonText(raw);
+            if (plain.isBlank()) plain = raw.replaceAll("[{}\\[\\]\"\\\\]", " ").replaceAll("\\s+", " ").trim();
+            String lower = plain.toLowerCase(java.util.Locale.ROOT);
+            if (lower.contains("стандартная цена") || lower.contains("гос цена") || lower.contains("государственная цена")) {
+                out.append("; lore=").append(plain);
+                java.util.regex.Matcher price = java.util.regex.Pattern
+                        .compile("(?i)(?:стандартная\\s+цена|гос(?:ударственная)?\\s+цена)[^0-9]*([0-9][0-9 .,_]*)")
+                        .matcher(plain);
+                if (price.find()) out.append("; standard_price=").append(price.group(1).replaceAll("[^0-9]", ""));
+            }
+        }
+    }
+
+    private static String extractJsonText(String json) {
+        if (json == null || json.isBlank()) return "";
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("\"text\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"").matcher(json);
+        StringBuilder result = new StringBuilder();
+        while (matcher.find()) {
+            String part = matcher.group(1).replace("\\\\n", " ").replace("\\\"", "\"").replace("\\\\", "\\");
+            if (!part.isBlank()) {
+                if (result.length() > 0) result.append(' ');
+                result.append(part);
+            }
+        }
+        return result.toString().trim();
     }
 
     private static void appendNestedItems(StringBuilder out, NbtElement element, String path, int depth) {
@@ -130,7 +170,19 @@ public final class GameAgent {
                     out.append("  nested_item at ").append(path)
                             .append("; id=").append(id)
                             .append("; name=").append(Registries.ITEM.get(id).getName().getString())
-                            .append("; count=").append(count).append('\n');
+                            .append("; count=").append(count);
+                    if (compound.contains("tag", NbtElement.COMPOUND_TYPE)) {
+                        NbtCompound itemTag = compound.getCompound("tag");
+                        if (itemTag.contains("CustomModelData")) out.append("; custom_model_data=").append(itemTag.getInt("CustomModelData"));
+                        if (itemTag.contains("display", NbtElement.COMPOUND_TYPE)) {
+                            NbtCompound display = itemTag.getCompound("display");
+                            String customName = extractJsonText(display.getString("Name"));
+                            if (!customName.isBlank()) out.append("; custom_name=").append(customName);
+                            if (display.contains("Lore", NbtElement.LIST_TYPE))
+                                appendLoreList(out, display.getList("Lore", NbtElement.STRING_TYPE));
+                        }
+                    }
+                    out.append('\n');
                 }
             }
             for (String key : compound.getKeys()) {
@@ -237,7 +289,14 @@ public final class GameAgent {
                     throw new IllegalArgumentException("В команде не указан тип действия.");
                 String type = action.get("action").getAsString();
                 int slot = action.has("slot") ? action.get("slot").getAsInt() : -1;
-                if ("open_bag".equals(type)) {
+                if ("drop_slot".equals(type)) {
+                    int playerSlot = action.get("slot").getAsInt();
+                    boolean wholeStack = action.has("whole_stack") && action.get("whole_stack").getAsBoolean();
+                    if (!dropPlayerSlot(client, playerSlot, wholeStack)) throw new IllegalArgumentException("Слот личного инвентаря должен быть в диапазоне 0..35 и содержать предмет.");
+                } else if ("drop_hand".equals(type)) {
+                    boolean wholeStack = action.has("whole_stack") && action.get("whole_stack").getAsBoolean();
+                    if (!dropPlayerSlot(client, client.player.getInventory().selectedSlot, wholeStack)) throw new IllegalArgumentException("В активной руке нет предмета.");
+                } else if ("open_bag".equals(type)) {
                     int bagSlot = action.get("bag_slot").getAsInt();
                     String itemName = action.get("item_name").getAsString();
                     boolean toHand = action.has("to_hand") && action.get("to_hand").getAsBoolean();
@@ -358,6 +417,19 @@ public final class GameAgent {
     private static void click(MinecraftClient client, int slot, int button, SlotActionType type) {
         client.interactionManager.clickSlot(client.player.currentScreenHandler.syncId,
                 slot, button, type, client.player);
+    }
+
+    private static boolean dropPlayerSlot(MinecraftClient client, int playerSlot, boolean wholeStack) {
+        if (playerSlot < 0 || playerSlot > 35) return false;
+        for (int screenSlot = 0; screenSlot < client.player.currentScreenHandler.slots.size(); screenSlot++) {
+            Slot slot = client.player.currentScreenHandler.slots.get(screenSlot);
+            if (slot.inventory == client.player.getInventory() && slot.getIndex() == playerSlot) {
+                if (slot.getStack().isEmpty()) return false;
+                click(client, screenSlot, wholeStack ? 1 : 0, SlotActionType.THROW);
+                return true;
+            }
+        }
+        return false;
     }
 
     private static int dropNamedItems(MinecraftClient client, String requestedName, boolean wholeStack) {
