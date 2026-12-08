@@ -14,6 +14,9 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.util.Identifier;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.sound.SoundCategory;
 
 public final class GameAgent {
     private static boolean waiting;
@@ -79,7 +82,13 @@ public final class GameAgent {
         } else {
             out.append("\nКонтейнер не открыт. Я не открываю сундуки самостоятельно.\n");
         }
-        out.append("Выбранный слот хотбара: ").append(client.player.getInventory().selectedSlot);
+        out.append("Выбранный слот хотбара: ").append(client.player.getInventory().selectedSlot).append('\n');
+        out.append("НАСТРОЙКИ ИГРЫ (можно менять только разрешённые параметры):\n");
+        out.append("master_volume=").append(client.options.getSoundVolume(SoundCategory.MASTER)).append('\n');
+        out.append("sound_categories=MASTER, MUSIC, RECORDS, WEATHER, BLOCKS, HOSTILE, NEUTRAL, PLAYERS, AMBIENT, VOICE\n");
+        out.append("РАЗРЕШЁННЫЕ БИНДЫ (можно менять назначенную клавишу, но не нажимать её):\n");
+        java.util.Set<String> allowedBindings = java.util.Set.of("key.togglePerspective", "key.inventory", "key.chat", "key.command", "key.drop", "key.playerlist", "key.screenshot", "key.fullscreen", "key.advancements", "key.swapOffhand", "key.hotbar.1", "key.hotbar.2", "key.hotbar.3", "key.hotbar.4", "key.hotbar.5", "key.hotbar.6", "key.hotbar.7", "key.hotbar.8", "key.hotbar.9");
+        for (KeyBinding binding : client.options.allKeys) if (allowedBindings.contains(binding.getTranslationKey())) out.append(binding.getTranslationKey()).append('=').append(binding.getBoundKeyLocalizedText().getString()).append('\n');
         return out.toString();
     }
 
@@ -151,8 +160,16 @@ public final class GameAgent {
             VectorHud.setResponse(message);
             return;
         }
+        if ("settings".equalsIgnoreCase(mode)) {
+            JsonArray settingsActions = root.getAsJsonArray("actions");
+            if (settingsActions == null || settingsActions.isEmpty() || settingsActions.size() > 4)
+                throw new IllegalArgumentException("Некорректный список настроек.");
+            for (JsonElement element : settingsActions) applyGameSetting(client, element.getAsJsonObject());
+            VectorHud.setResponse(message);
+            return;
+        }
         if (!"inventory".equalsIgnoreCase(mode)) {
-            VectorHud.setResponse("Этот тип действий запрещён. Я работаю только с инвентарём и общением.");
+            VectorHud.setResponse("Этот тип действий запрещён. Доступны инвентарь, разрешённые настройки и общение.");
             return;
         }
         JsonArray actions = root.getAsJsonArray("actions");
@@ -217,6 +234,38 @@ public final class GameAgent {
     }
 
 
+    private static void applyGameSetting(MinecraftClient client, JsonObject action) {
+        String type = action.get("action").getAsString();
+        if ("set_sound_volume".equals(type)) {
+            String categoryName = action.has("category") ? action.get("category").getAsString() : "MASTER";
+            SoundCategory category;
+            try { category = SoundCategory.valueOf(categoryName.toUpperCase(java.util.Locale.ROOT)); }
+            catch (IllegalArgumentException ex) { throw new IllegalArgumentException("Неизвестная категория звука: " + categoryName); }
+            double volume = action.get("volume").getAsDouble();
+            if (!Double.isFinite(volume) || volume < 0.0 || volume > 1.0) throw new IllegalArgumentException("Громкость должна быть от 0 до 1.");
+            client.options.getSoundVolumeOption(category).setValue(volume);
+            client.options.write();
+            return;
+        }
+        if ("set_keybind".equals(type)) {
+            String bindingId = action.get("binding").getAsString();
+            String keyName = action.get("key").getAsString().trim().toLowerCase(java.util.Locale.ROOT);
+            java.util.Set<String> allowed = java.util.Set.of("key.togglePerspective", "key.inventory", "key.chat", "key.command", "key.drop", "key.playerlist", "key.screenshot", "key.fullscreen", "key.advancements", "key.swapOffhand", "key.hotbar.1", "key.hotbar.2", "key.hotbar.3", "key.hotbar.4", "key.hotbar.5", "key.hotbar.6", "key.hotbar.7", "key.hotbar.8", "key.hotbar.9");
+            if (!allowed.contains(bindingId)) throw new IllegalArgumentException("Эту клавишу VECTOR менять не может: " + bindingId);
+            java.util.Set<String> namedKeys = java.util.Set.of("space", "tab", "escape", "enter", "backspace", "left_shift", "right_shift", "left_control", "right_control", "left_alt", "right_alt", "caps_lock", "grave", "minus", "equals", "left_bracket", "right_bracket", "backslash", "semicolon", "apostrophe", "comma", "period", "slash");
+            if (!keyName.matches("[a-z0-9]") && !keyName.matches("f([1-9]|1[0-2])") && !namedKeys.contains(keyName)) throw new IllegalArgumentException("Неизвестная клавиша: " + keyName);
+            KeyBinding target = null;
+            for (KeyBinding binding : client.options.allKeys) if (bindingId.equals(binding.getTranslationKey())) { target = binding; break; }
+            if (target == null) throw new IllegalArgumentException("Бинд не найден в этой версии Minecraft.");
+            InputUtil.Key key = InputUtil.fromTranslationKey("key.keyboard." + keyName);
+            if (key == InputUtil.UNKNOWN_KEY) throw new IllegalArgumentException("Не удалось распознать клавишу.");
+            client.options.setKeyCode(target, key);
+            KeyBinding.updateKeysByCode();
+            client.options.write();
+            return;
+        }
+        throw new IllegalArgumentException("Недопустимая настройка: " + type);
+    }
     private static void requireOpenContainer(MinecraftClient client) {
         if (client.player.currentScreenHandler == client.player.playerScreenHandler)
             throw new IllegalArgumentException("Сначала самостоятельно открой контейнер.");
