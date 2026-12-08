@@ -83,7 +83,7 @@ public final class VectorScreen extends Screen {
             c.fill(panelX + 17, ty - 7, panelX + sidebarWidth - 8, ty + 22, fill);
             if (selected || hover) {
                 c.fill(panelX + 17, ty - 7, panelX + 20, ty + 22, accent);
-                c.fill(panelX + 20, ty - 7, panelX + sidebarWidth - 8, ty - 6, 0x553FFFFFFF);
+                c.fill(panelX + 20, ty - 7, panelX + sidebarWidth - 8, ty - 6, 0x55FFFFFF);
             }
             c.drawText(textRenderer, Text.literal(labels[i]), panelX + 28, ty + 3,
                     selected || hover ? 0xFFFFFFFF : 0xFFC5D6E2, false);
