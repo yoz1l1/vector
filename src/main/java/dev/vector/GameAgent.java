@@ -56,8 +56,11 @@ public final class GameAgent {
             out.append("\nОТКРЫТЫЙ ЭКРАН КОНТЕЙНЕРА (только просмотр, игрок открыл его сам):\n");
             int containerSlot = 0;
             for (int screenIndex = 0; screenIndex < client.player.currentScreenHandler.slots.size(); screenIndex++) {\n                Slot slot = client.player.currentScreenHandler.slots.get(screenIndex);
-                if (slot.inventory == client.player.getInventory()) continue;
                 ItemStack stack = slot.getStack();
+                if (slot.inventory == client.player.getInventory()) {
+                    if (!stack.isEmpty()) appendStack(out, stack, "player_slot=" + slot.getIndex() + "; screen_slot=" + screenIndex, true);
+                    continue;
+                }
                 if (!stack.isEmpty()) appendStack(out, stack, "container_slot=" + containerSlot + "; screen_slot=" + screenIndex, true);
                 containerSlot++;
             }
