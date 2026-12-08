@@ -2,6 +2,10 @@ package dev.vector;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.math.random.Random;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 
@@ -28,6 +32,25 @@ public final class VectorHud {
         response = value == null ? "" : value;
         if (shownAt == 0L) shownAt = System.currentTimeMillis();
         visibleUntil = System.currentTimeMillis() + 5000L;
+        if (!response.isBlank() && !response.startsWith("Анализирую") && VectorConfig.voiceSounds) {
+            playVoiceSound();
+        }
+    }
+
+    public static void playVoiceStart() {
+        if (!VectorConfig.voiceSounds || MinecraftClient.getInstance().player == null) return;
+        MinecraftClient client = MinecraftClient.getInstance();
+        client.getSoundManager().play(new PositionedSoundInstance(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+                SoundCategory.MASTER, VectorConfig.soundVolume, 1.35f, Random.create(), false, 0,
+                net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
+    }
+
+    private static void playVoiceSound() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null) return;
+        client.getSoundManager().play(new PositionedSoundInstance(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP,
+                SoundCategory.MASTER, VectorConfig.soundVolume, 1.0f, Random.create(), false, 0,
+                net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
     }
 
     public static void clear() {
