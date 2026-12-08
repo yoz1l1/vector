@@ -1,0 +1,119 @@
+package dev.vector;
+
+import org.vosk.Model;
+import org.vosk.Recognizer;
+
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.DataLine;
+import javax.sound.sampled.TargetDataLine;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.function.Consumer;
+
+/**
+ * Push-to-talk microphone capture and local Vosk transcription.
+ * Audio is processed locally and is never uploaded by this class.
+ */
+public final class VoiceInput implements AutoCloseable {
+    private static final float SAMPLE_RATE = 16_000.0f;
+    private final Path modelPath;
+    private final Consumer<String> onText;
+    private final Consumer<String> onError;
+    private volatile boolean recording;
+    private volatile TargetDataLine line;
+    private Thread worker;
+    private Model model;
+
+    public VoiceInput(Path modelPath, Consumer<String> onText, Consumer<String> onError) {
+        this.modelPath = modelPath;
+        this.onText = onText;
+        this.onError = onError;
+    }
+
+    public synchronized void start() {
+        if (recording) return;
+        recording = true;
+        worker = new Thread(this::capture, "VECTOR-VoiceInput");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    public synchronized void stop() {
+        recording = false;
+        TargetDataLine activeLine = line;
+        if (activeLine != null) activeLine.stop();
+    }
+
+    private void capture() {
+        try {
+            if (!Files.isDirectory(modelPath)) {
+                throw new IllegalStateException("Не найдена модель Vosk: " + modelPath
+                        + ". Распакуйте русскую модель в эту папку.");
+            }
+            if (model == null) model = new Model(modelPath.toAbsolutePath().toString());
+
+            AudioFormat format = new AudioFormat(SAMPLE_RATE, 16, 1, true, false);
+            DataLine.Info info = new DataLine.Info(TargetDataLine.class, format);
+            TargetDataLine microphone = (TargetDataLine) AudioSystem.getLine(info);
+            line = microphone;
+            microphone.open(format);
+            microphone.start();
+
+            try (Recognizer recognizer = new Recognizer(model, SAMPLE_RATE)) {
+                byte[] buffer = new byte[4096];
+                while (recording) {
+                    int count = microphone.read(buffer, 0, buffer.length);
+                    if (count > 0) recognizer.acceptWaveForm(buffer, count);
+                }
+                String result = recognizer.getFinalResult();
+                String text = extractText(result);
+                if (!text.isBlank()) onText.accept(text);
+            } finally {
+                microphone.stop();
+                microphone.close();
+                line = null;
+            }
+        } catch (Exception exception) {
+            onError.accept(exception.getMessage() == null
+                    ? exception.getClass().getSimpleName() : exception.getMessage());
+        } finally {
+            recording = false;
+            line = null;
+        }
+    }
+
+    private static String extractText(String json) {
+        // Vosk returns a small JSON object: {"text" : "..."}.
+        int key = json.indexOf("\"text\"");
+        if (key < 0) return "";
+        int colon = json.indexOf(':', key);
+        int firstQuote = json.indexOf('"', colon + 1);
+        if (firstQuote < 0) return "";
+        StringBuilder value = new StringBuilder();
+        boolean escaped = false;
+        for (int i = firstQuote + 1; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (escaped) {
+                value.append(c == 'n' ? ' ' : c);
+                escaped = false;
+            } else if (c == '\\\\') {
+                escaped = true;
+            } else if (c == '"') {
+                break;
+            } else {
+                value.append(c);
+            }
+        }
+        return value.toString().trim();
+    }
+
+    @Override
+    public synchronized void close() {
+        stop();
+        if (model != null) {
+            model.close();
+            model = null;
+        }
+    }
+}
