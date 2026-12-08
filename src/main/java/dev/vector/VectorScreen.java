@@ -2,19 +2,24 @@ package dev.vector;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.random.Random;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 public final class VectorScreen extends Screen {
     private enum Tab { OVERVIEW, VOICE, AI, MODULES, SETTINGS }
     private Tab tab = Tab.OVERVIEW;
-
     private int panelX, panelY, panelWidth, panelHeight;
     private String keyDraft = "";
     private String modelDraft = "";
-    private boolean keyFocused;
-    private boolean modelFocused;
+    private boolean keyFocused, modelFocused;
+    private long openedAt = System.currentTimeMillis();
+    private long tabChangedAt = openedAt;
     private int moduleY;
 
     public VectorScreen() {
@@ -22,230 +27,328 @@ public final class VectorScreen extends Screen {
         modelDraft = VectorConfig.aiModel == null ? "" : VectorConfig.aiModel;
     }
 
-    @Override
-    public boolean shouldPause() { return false; }
+    @Override public boolean shouldPause() { return false; }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context, mouseX, mouseY, delta);
-        panelWidth = Math.min(570, width - 20);
-        panelHeight = Math.min(360, height - 20);
+    public void render(DrawContext c, int mouseX, int mouseY, float delta) {
+        renderBackground(c, mouseX, mouseY, delta);
+        panelWidth = Math.min(760, width - 24);
+        panelHeight = Math.min(440, height - 24);
         panelX = (width - panelWidth) / 2;
         panelY = (height - panelHeight) / 2;
 
-        // Brighter graphite surface with clear contrast and no keyboard-hint footer.
-        context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xF22D3B4B);
-        context.fill(panelX, panelY, panelX + panelWidth, panelY + 3, 0xFF42C9F5);
-        context.fill(panelX, panelY + 3, panelX + 126, panelY + panelHeight, 0xFF3A4B5D);
-        context.fill(panelX + 126, panelY + 3, panelX + 127, panelY + panelHeight, 0xFF536B7D);
+        float open = ease(Math.min(1f, (System.currentTimeMillis() - openedAt) / 260f));
+        c.getMatrices().push();
+        c.getMatrices().translate(width / 2.0, height / 2.0, 0);
+        c.getMatrices().scale(0.96f + 0.04f * open, 0.96f + 0.04f * open, 1f);
+        c.getMatrices().translate(-width / 2.0, -height / 2.0, 0);
 
-        context.drawText(textRenderer, Text.literal("V.E.C.T.O.R."), panelX + 16, panelY + 16, 0xFFFFFFFF, false);
-        context.drawText(textRenderer, Text.literal("VOICE ASSISTANT  /  CONTROL CENTER"), panelX + 16, panelY + 31, 0xFFB9D2E3, false);
+        int bgAlpha = (int)(MathHelper.clamp(VectorConfig.backgroundOpacity, 35, 100) * 2.35f);
+        int bg = (bgAlpha << 24) | (VectorConfig.backgroundColor & 0xFFFFFF);
+        int accent = 0xFF000000 | (VectorConfig.accentColor & 0xFFFFFF);
+        int outline = 0xFF000000 | (VectorConfig.outlineColor & 0xFFFFFF);
 
-        drawTab(context, "ОБЗОР", Tab.OVERVIEW, 0);
-        drawTab(context, "ГОЛОС", Tab.VOICE, 1);
-        drawTab(context, "ИСКУССТВЕННЫЙ ИНТЕЛЛЕКТ", Tab.AI, 2);
-        drawTab(context, "МОДУЛИ", Tab.MODULES, 3);
-        drawTab(context, "НАСТРОЙКИ", Tab.SETTINGS, 4);
+        c.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, bg);
+        c.fill(panelX, panelY, panelX + panelWidth, panelY + 2, accent);
+        c.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0x12000000);
+        c.fill(panelX + 1, panelY + 1, panelX + panelWidth - 1, panelY + 2, outline);
+        c.fill(panelX + 1, panelY + 1, panelX + 2, panelY + panelHeight - 1, outline);
+        c.fill(panelX + panelWidth - 2, panelY + 1, panelX + panelWidth - 1, panelY + panelHeight - 1, outline);
+        c.fill(panelX + 1, panelY + panelHeight - 2, panelX + panelWidth - 1, panelY + panelHeight - 1, outline);
 
-        int x = panelX + 145;
-        int y = panelY + 64;
-        context.drawText(textRenderer, Text.literal(tabTitle()), x, y, 0xFFFFFFFF, false);
-        context.fill(x, y + 15, panelX + panelWidth - 18, y + 16, 0xFF718A9B);
+        c.drawText(textRenderer, Text.literal("V.E.C.T.O.R."), panelX + 20, panelY + 15, 0xFFFFFFFF, true);
+        c.drawText(textRenderer, Text.literal("PERSONAL AI INTERFACE  /  MINECRAFT CLIENT"), panelX + 20, panelY + 29, 0xFFB7CFDF, false);
+        drawIsland(c, mouseX, mouseY, accent);
 
+        int sidebarWidth = 154;
+        c.fill(panelX + 10, panelY + 51, panelX + sidebarWidth, panelY + panelHeight - 12, 0x55203040);
+        c.fill(panelX + sidebarWidth, panelY + 51, panelX + sidebarWidth + 1, panelY + panelHeight - 12, outline);
+        String[] labels = {"ОБЗОР", "ГОЛОС", "ИИ", "МОДУЛИ", "НАСТРОЙКИ"};
+        for (int i = 0; i < Tab.values().length; i++) {
+            int ty = panelY + 69 + i * 43;
+            boolean selected = tab == Tab.values()[i];
+            boolean hover = inside(mouseX, mouseY, panelX + 17, ty - 7, panelX + sidebarWidth - 8, ty + 22);
+            float pulse = hover ? 1f : 0f;
+            int fill = selected ? 0xAA31566D : hover ? 0x773D6277 : 0x00000000;
+            c.fill(panelX + 17, ty - 7, panelX + sidebarWidth - 8, ty + 22, fill);
+            if (selected || hover) c.fill(panelX + 17, ty - 7, panelX + 20, ty + 22, accent);
+            c.drawText(textRenderer, Text.literal(labels[i]), panelX + 28, ty + 3,
+                    selected || hover ? 0xFFFFFFFF : 0xFFC5D6E2, false);
+        }
+
+        int x = panelX + sidebarWidth + 22;
+        int y = panelY + 66;
+        c.drawText(textRenderer, Text.literal(tabTitle()), x, y, 0xFFFFFFFF, true);
+        c.fill(x, y + 15, panelX + panelWidth - 20, y + 16, outline);
+
+        float tabFade = ease(Math.min(1f, (System.currentTimeMillis() - tabChangedAt) / 180f));
+        c.getMatrices().push();
+        c.getMatrices().translate(0, (1f - tabFade) * 5f, 0);
         switch (tab) {
-            case OVERVIEW -> renderOverview(context, x, y + 30);
-            case VOICE -> renderVoice(context, x, y + 30);
-            case AI -> renderAI(context, x, y + 30);
-            case MODULES -> renderModules(context, x, y + 30);
-            case SETTINGS -> renderSettings(context, x, y + 30);
+            case OVERVIEW -> renderOverview(c, x, y + 29, accent);
+            case VOICE -> renderVoice(c, x, y + 29, accent);
+            case AI -> renderAI(c, x, y + 29, accent);
+            case MODULES -> renderModules(c, x, y + 29, accent);
+            case SETTINGS -> renderSettings(c, x, y + 29, accent);
         }
-        super.render(context, mouseX, mouseY, delta);
+        c.getMatrices().pop();
+        c.drawText(textRenderer, Text.literal("J  /  ЗАКРЫТЬ"), panelX + panelWidth - 100, panelY + panelHeight - 24, 0xFF91A9B8, false);
+        c.getMatrices().pop();
+        super.render(c, mouseX, mouseY, delta);
     }
 
-    private void drawTab(DrawContext context, String label, Tab target, int index) {
-        int y = panelY + 66 + index * 39;
-        boolean selected = tab == target;
-        if (selected) {
-            context.fill(panelX + 8, y - 6, panelX + 118, y + 22, 0xFF526D80);
-            context.fill(panelX + 8, y - 6, panelX + 11, y + 22, 0xFF62D7FF);
+    private void drawIsland(DrawContext c, int mx, int my, int accent) {
+        int w = 188, h = 27;
+        int x = panelX + (panelWidth - w) / 2, y = panelY + 8;
+        boolean hover = inside(mx, my, x, y, x + w, y + h);
+        c.fill(x, y, x + w, y + h, 0xFF070C12);
+        c.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, hover ? accent : 0xFF263B4A);
+        c.drawText(textRenderer, Text.literal("●  VECTOR  /  " + (VectorConfig.aiEnabled ? "ONLINE" : "STANDBY")),
+                x + 12, y + 9, hover ? 0xFFFFFFFF : 0xFFBBD3E2, false);
+        long t = System.currentTimeMillis();
+        for (int i = 0; i < 4; i++) {
+            int bar = 3 + (int)(Math.abs(Math.sin(t / 180.0 + i * 1.1)) * 8);
+            c.fill(x + w - 37 + i * 6, y + 20 - bar, x + w - 34 + i * 6, y + 20, accent);
         }
-        context.drawText(textRenderer, Text.literal(label), panelX + 18, y + 3,
-                selected ? 0xFFFFFFFF : 0xFFD0DFE9, false);
     }
 
-    private void renderOverview(DrawContext c, int x, int y) {
-        drawLine(c, "ПРОФИЛЬ", "V.E.C.T.O.R. / ACTIVE", x, y);
-        drawLine(c, "ГОЛОСОВОЙ ВВОД", VectorConfig.voiceEnabled ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН", x, y + 31);
-        drawLine(c, "РАСПОЗНАВАНИЕ РЕЧИ", "VOSK / LOCAL", x, y + 62);
-        drawLine(c, "ИИ", aiStatus(), x, y + 93);
-        drawLine(c, "ПРОВАЙДЕР", VectorConfig.aiProvider.toUpperCase(), x, y + 124);
-        c.fill(x, y + 166, panelX + panelWidth - 20, y + 216, 0xFF405466);
-        c.drawText(textRenderer, Text.literal("Голос распознаётся локально. В облако отправляется"), x + 12, y + 177, 0xFFE1EDF4, false);
-        c.drawText(textRenderer, Text.literal("только текст распознанной фразы — не аудиозапись."), x + 12, y + 192, 0xFFE1EDF4, false);
+    private void renderOverview(DrawContext c, int x, int y, int accent) {
+        int orbX = x + 90, orbY = y + 132;
+        drawOrb(c, orbX, orbY, accent);
+        c.drawText(textRenderer, Text.literal("V.E.C.T.O.R."), x + 220, y + 40, 0xFFFFFFFF, true);
+        c.drawText(textRenderer, Text.literal("ИИ-ПОМОЩНИК"), x + 220, y + 56, accent, false);
+        c.drawText(textRenderer, Text.literal("Система готова к работе"), x + 220, y + 82, 0xFFD4E2EB, false);
+        drawLine(c, "ГОЛОС", VectorConfig.voiceEnabled ? "АКТИВЕН" : "ОТКЛЮЧЁН", x + 220, y + 112);
+        drawLine(c, "РАСПОЗНАВАНИЕ", "VOSK / LOCAL", x + 220, y + 134);
+        drawLine(c, "НЕЙРОСЕТЬ", aiStatus(), x + 220, y + 156);
+        c.fill(x, y + 244, panelX + panelWidth - 22, y + 286, 0x553A5669);
+        c.drawText(textRenderer, Text.literal("МИКРОФОН АКТИВЕН ТОЛЬКО ПРИ УДЕРЖАНИИ V."), x + 12, y + 254, 0xFFE0EDF4, false);
+        c.drawText(textRenderer, Text.literal("В облако отправляется распознанный текст, не аудио."), x + 12, y + 269, 0xFFB8CCD9, false);
     }
 
-    private void renderVoice(DrawContext c, int x, int y) {
+    private void drawOrb(DrawContext c, int cx, int cy, int accent) {
+        long time = System.currentTimeMillis();
+        int r = 51;
+        c.fill(cx - r - 14, cy - 1, cx + r + 14, cy + 1, 0x443BBDD9);
+        c.fill(cx - 1, cy - r - 14, cx + 1, cy + r + 14, 0x443BBDD9);
+        for (int yy = -r; yy <= r; yy++) {
+            double ratio = Math.sqrt(Math.max(0, 1.0 - (double)(yy * yy) / (r * r)));
+            int half = (int)(ratio * r);
+            int shimmer = (int)(Math.sin(time / 330.0 + yy * 0.12) * 12);
+            int color = (0xFF << 24) | (((VectorConfig.accentColor >> 16 & 255) + shimmer) & 255) << 16
+                    | (((VectorConfig.accentColor >> 8 & 255) + shimmer) & 255) << 8
+                    | (VectorConfig.accentColor & 255);
+            c.fill(cx - half, cy + yy, cx + half, cy + yy + 1, color);
+        }
+        c.fill(cx - 27, cy - 23, cx + 18, cy + 18, 0x5539A7D1);
+        c.fill(cx - 17, cy - 31, cx + 9, cy - 24, 0x887DEBFF);
+        int orbit = (int)(time / 25L % 360L);
+        for (int i = 0; i < 3; i++) {
+            double a = Math.toRadians(orbit + i * 120);
+            int px = cx + (int)(Math.cos(a) * 64);
+            int py = cy + (int)(Math.sin(a) * 27);
+            c.fill(px - 2, py - 2, px + 3, py + 3, 0xFFFFFFFF);
+        }
+        c.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xFFFFFFFF);
+    }
+
+    private void renderVoice(DrawContext c, int x, int y, int accent) {
         drawLine(c, "СОСТОЯНИЕ", VectorConfig.voiceEnabled ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН", x, y);
         drawLine(c, "КЛАВИША", "V / УДЕРЖИВАТЬ", x, y + 31);
-        drawLine(c, "ДВИЖОК", "VOSK / 16 KHZ / MONO", x, y + 62);
+        drawLine(c, "РАСПОЗНАВАНИЕ", "VOSK / 16 KHZ / MONO", x, y + 62);
         drawLine(c, "ОБРАБОТКА", "ЛОКАЛЬНО НА ПК", x, y + 93);
-        drawButton(c, x, y + 133, 300, 27, VectorConfig.voiceEnabled ? "ОТКЛЮЧИТЬ ГОЛОСОВОЙ ВВОД" : "ВКЛЮЧИТЬ ГОЛОСОВОЙ ВВОД");
+        drawButton(c, x, y + 133, 300, 28, VectorConfig.voiceEnabled ? "ОТКЛЮЧИТЬ ГОЛОС" : "ВКЛЮЧИТЬ ГОЛОС", accent);
+        c.drawText(textRenderer, Text.literal("Удерживай V, чтобы начать запись; отпусти для отправки."), x, y + 180, 0xFFBFD0DC, false);
     }
 
-    private void renderAI(DrawContext c, int x, int y) {
+    private void renderAI(DrawContext c, int x, int y, int accent) {
         drawLine(c, "ПОДКЛЮЧЕНИЕ", aiStatus(), x, y);
-        drawButton(c, x, y + 27, 330, 27,
-                "ПРОВАЙДЕР: " + (VectorConfig.aiProvider.equals("gemini") ? "GEMINI" : "GROQ") + "  /  СМЕНИТЬ");
+        drawButton(c, x, y + 27, 330, 27, "ПРОВАЙДЕР: " + VectorConfig.aiProvider.toUpperCase() + "  /  СМЕНИТЬ", accent);
         c.drawText(textRenderer, Text.literal("МОДЕЛЬ"), x, y + 66, 0xFFE2EDF4, false);
-        drawInput(c, x, y + 80, 330, 27, modelDraft, modelFocused, false);
+        drawInput(c, x, y + 80, 330, 27, modelDraft, modelFocused);
         c.drawText(textRenderer, Text.literal("API-КЛЮЧ"), x, y + 119, 0xFFE2EDF4, false);
-        String keyLabel = keyDraft.isEmpty()
-                ? (VectorConfig.aiApiKey == null || VectorConfig.aiApiKey.isEmpty()
-                    ? "Нажми и введи API-ключ" : "Ключ сохранён — введи новый для замены")
-                : "•".repeat(Math.min(keyDraft.length(), 38));
-        drawInput(c, x, y + 133, 330, 27, keyLabel, keyFocused, true);
-        drawButton(c, x, y + 174, 158, 28, "СОХРАНИТЬ");
-        drawButton(c, x + 170, y + 174, 160, 28, VectorConfig.aiEnabled ? "ОТКЛЮЧИТЬ ИИ" : "ВКЛЮЧИТЬ ИИ");
+        String keyLabel = keyDraft.isEmpty() ? (VectorConfig.aiApiKey == null || VectorConfig.aiApiKey.isEmpty()
+                ? "Нажми и введи API-ключ" : "Ключ сохранён — введи новый для замены") : "•".repeat(Math.min(keyDraft.length(), 38));
+        drawInput(c, x, y + 133, 330, 27, keyLabel, keyFocused);
+        drawButton(c, x, y + 174, 158, 28, "СОХРАНИТЬ", accent);
+        drawButton(c, x + 170, y + 174, 160, 28, VectorConfig.aiEnabled ? "ОТКЛЮЧИТЬ ИИ" : "ВКЛЮЧИТЬ ИИ", accent);
         c.drawText(textRenderer, Text.literal("Ключ хранится локально в config/vector/config.json."), x, y + 216, 0xFFD0DFE9, false);
         c.drawText(textRenderer, Text.literal("Groq: console.groq.com  •  Gemini: aistudio.google.com"), x, y + 231, 0xFFB5C9D8, false);
     }
 
-    private void renderModules(DrawContext c, int x, int y) {
+    private void renderModules(DrawContext c, int x, int y, int accent) {
         moduleY = y;
-        drawModule(c, "VOICE INPUT", "ГОТОВ", true);
-        drawModule(c, "GROQ AI", VectorConfig.aiProvider.equals("groq") && VectorConfig.aiEnabled ? "ПОДКЛЮЧЁН" : "НЕ АКТИВЕН", VectorConfig.aiProvider.equals("groq") && VectorConfig.aiEnabled);
-        drawModule(c, "GEMINI AI", VectorConfig.aiProvider.equals("gemini") && VectorConfig.aiEnabled ? "ПОДКЛЮЧЁН" : "НЕ АКТИВЕН", VectorConfig.aiProvider.equals("gemini") && VectorConfig.aiEnabled);
-        drawModule(c, "INVENTORY ASSISTANT", "В РАЗРАБОТКЕ", false);
-        drawModule(c, "RP / FACTION", "В РАЗРАБОТКЕ", false);
+        drawModule(c, "VOICE INPUT", "ГОТОВ", true, accent);
+        drawModule(c, "GROQ AI", VectorConfig.aiProvider.equals("groq") && VectorConfig.aiEnabled ? "ВКЛЮЧЁН" : "НЕ АКТИВЕН", VectorConfig.aiProvider.equals("groq") && VectorConfig.aiEnabled, accent);
+        drawModule(c, "GEMINI AI", VectorConfig.aiProvider.equals("gemini") && VectorConfig.aiEnabled ? "ВКЛЮЧЁН" : "НЕ АКТИВЕН", VectorConfig.aiProvider.equals("gemini") && VectorConfig.aiEnabled, accent);
+        drawModule(c, "INVENTORY ASSISTANT", "ДОСТУПЕН", true, accent);
+        drawModule(c, "MOD ADAPTERS", "ТРЕБУЮТ ИНТЕГРАЦИИ", false, accent);
     }
 
-    private void renderSettings(DrawContext c, int x, int y) {
-        drawLine(c, "ИНДИКАТОР ЗАПИСИ", VectorConfig.showHud ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН", x, y);
-        drawLine(c, "УВЕДОМЛЕНИЯ", VectorConfig.notifications ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 31);
-        drawLine(c, "ЯЗЫК ИНТЕРФЕЙСА", VectorConfig.language.toUpperCase(), x, y + 62);
-        drawLine(c, "ОБРАЩЕНИЕ", addressLabel(), x, y + 93);
-        drawButton(c, x, y + 103, 300, 27, "ПЕРЕКЛЮЧИТЬ ИНДИКАТОР");
-        drawButton(c, x, y + 137, 300, 27, "ПЕРЕКЛЮЧИТЬ УВЕДОМЛЕНИЯ");
-        drawButton(c, x, y + 171, 300, 27, "СМЕНИТЬ ЯЗЫК");
-        drawButton(c, x, y + 205, 300, 27, "СМЕНИТЬ ФОРМУ ОБРАЩЕНИЯ");
+    private void renderSettings(DrawContext c, int x, int y, int accent) {
+        drawLine(c, "ИНДИКАТОР HUD", VectorConfig.showHud ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН", x, y);
+        drawLine(c, "УВЕДОМЛЕНИЯ", VectorConfig.notifications ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 26);
+        drawLine(c, "ОБРАЩЕНИЕ", addressLabel(), x, y + 52);
+        drawLine(c, "ЗВУКИ ИНТЕРФЕЙСА", VectorConfig.uiSounds ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 78);
+        drawLine(c, "ЗВУКИ ГОЛОСА", VectorConfig.voiceSounds ? "ВКЛЮЧЕНЫ" : "ВЫКЛЮЧЕНЫ", x, y + 104);
+        drawLine(c, "ГРОМКОСТЬ", Math.round(VectorConfig.soundVolume * 100) + "%", x, y + 130);
+        drawButton(c, x, y + 158, 154, 25, "HUD: ВКЛ / ВЫКЛ", accent);
+        drawButton(c, x + 164, y + 158, 154, 25, "УВЕДОМЛЕНИЯ", accent);
+        drawButton(c, x, y + 189, 154, 25, "ОБРАЩЕНИЕ", accent);
+        drawButton(c, x + 164, y + 189, 154, 25, "UI-ЗВУКИ", accent);
+        drawButton(c, x, y + 220, 154, 25, "ГОЛОСОВЫЕ ЗВУКИ", accent);
+        drawButton(c, x + 164, y + 220, 154, 25, "ГРОМКОСТЬ +", accent);
+        drawButton(c, x, y + 251, 154, 25, "ЦВЕТ ФОНА", accent);
+        drawButton(c, x + 164, y + 251, 154, 25, "ЦВЕТ АКЦЕНТА", accent);
+        drawButton(c, x, y + 282, 154, 25, "ОКАНТОВКА", accent);
+        drawButton(c, x + 164, y + 282, 154, 25, "ПРОЗРАЧНОСТЬ", accent);
+        drawButton(c, x, y + 313, 154, 25, "ЗВУК КЛИКА", accent);
+        drawButton(c, x + 164, y + 313, 154, 25, "ЗВУК ОТВЕТА", accent);
+        drawButton(c, x, y + 344, 318, 25, "ПРОВЕРИТЬ ЗВУК", accent);
     }
 
-    private void drawModule(DrawContext c, String name, String state, boolean ready) {
-        c.fill(panelX + 143, moduleY, panelX + panelWidth - 18, moduleY + 29, 0xFF405466);
-        c.drawText(textRenderer, Text.literal(name), panelX + 153, moduleY + 9, 0xFFFFFFFF, false);
+    private void drawModule(DrawContext c, String name, String state, boolean ready, int accent) {
+        c.fill(panelX + 185, moduleY, panelX + panelWidth - 20, moduleY + 30, 0x553D5668);
+        c.fill(panelX + 185, moduleY, panelX + 187, moduleY + 30, accent);
+        c.drawText(textRenderer, Text.literal(name), panelX + 197, moduleY + 10, 0xFFFFFFFF, false);
         int w = textRenderer.getWidth(state);
-        c.drawText(textRenderer, Text.literal(state), panelX + panelWidth - 28 - w, moduleY + 9,
+        c.drawText(textRenderer, Text.literal(state), panelX + panelWidth - 30 - w, moduleY + 10,
                 ready ? 0xFF8BF0BD : 0xFFE2C58A, false);
-        moduleY += 36;
+        moduleY += 38;
     }
 
     private void drawLine(DrawContext c, String label, String value, int x, int y) {
         c.drawText(textRenderer, Text.literal(label), x, y, 0xFFD0DFE9, false);
         int w = textRenderer.getWidth(value);
-        c.drawText(textRenderer, Text.literal(value), panelX + panelWidth - 22 - w, y, 0xFF8BE0FF, false);
+        c.drawText(textRenderer, Text.literal(value), panelX + panelWidth - 28 - w, y, 0xFF8BE0FF, false);
     }
 
-    private void drawButton(DrawContext c, int x, int y, int w, int h, String label) {
-        c.fill(x, y, x + w, y + h, 0xFF526D80);
-        c.fill(x, y, x + 3, y + h, 0xFF62D7FF);
-        c.drawText(textRenderer, Text.literal(label), x + 11, y + (h - 8) / 2, 0xFFFFFFFF, false);
+    private void drawButton(DrawContext c, int x, int y, int w, int h, String label, int accent) {
+        c.fill(x, y, x + w, y + h, 0xAA40596C);
+        c.fill(x, y, x + 2, y + h, accent);
+        c.drawText(textRenderer, Text.literal(label), x + 9, y + (h - 8) / 2, 0xFFFFFFFF, false);
     }
 
-    private void drawInput(DrawContext c, int x, int y, int w, int h, String value, boolean focused, boolean masked) {
-        c.fill(x, y, x + w, y + h, focused ? 0xFF60798C : 0xFF405466);
+    private void drawInput(DrawContext c, int x, int y, int w, int h, String value, boolean focused) {
+        c.fill(x, y, x + w, y + h, focused ? 0xFF526D80 : 0xFF304454);
         c.fill(x, y, x + w, y + 1, focused ? 0xFF7BE0FF : 0xFF8198A8);
         c.drawText(textRenderer, Text.literal(value), x + 9, y + 9, 0xFFFFFFFF, false);
     }
 
     private String addressLabel() {
-        return "master".equals(VectorConfig.addressStyle) ? "ГОСПОДИН"
-                : "mistress".equals(VectorConfig.addressStyle) ? "ГОСПОЖА" : "НЕЙТРАЛЬНО";
+        return "master".equals(VectorConfig.addressStyle) ? "ГОСПОДИН" : "mistress".equals(VectorConfig.addressStyle) ? "ГОСПОЖА" : "НЕЙТРАЛЬНО";
     }
-
     private String aiStatus() {
         if (!VectorConfig.aiEnabled) return "ВЫКЛЮЧЕН";
         if (VectorConfig.aiApiKey == null || VectorConfig.aiApiKey.isBlank()) return "НУЖЕН API-КЛЮЧ";
         return "НАСТРОЕН";
     }
-
     private String tabTitle() {
         return switch (tab) {
-            case OVERVIEW -> "СОСТОЯНИЕ СИСТЕМЫ";
+            case OVERVIEW -> "ЦЕНТР УПРАВЛЕНИЯ";
             case VOICE -> "ГОЛОСОВОЙ МОДУЛЬ";
             case AI -> "ПОДКЛЮЧЕНИЕ НЕЙРОСЕТИ";
-            case MODULES -> "МОДУЛИ АССИСТЕНТА";
-            case SETTINGS -> "ПАРАМЕТРЫ ПРОФИЛЯ";
+            case MODULES -> "АРХИТЕКТУРА МОДУЛЕЙ";
+            case SETTINGS -> "ПЕРСОНАЛИЗАЦИЯ";
         };
+    }
+    private static float ease(float v) { return v * v * (3f - 2f * v); }
+
+    private void playUiSound() {
+        if (!VectorConfig.uiSounds || client == null) return;
+        SoundEvent event = switch (VectorConfig.clickSound) {
+            case "soft" -> SoundEvents.BLOCK_NOTE_BLOCK_HAT;
+            case "click" -> SoundEvents.UI_BUTTON_CLICK;
+            default -> SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME;
+        };
+        float pitch = "digital".equals(VectorConfig.clickSound) ? 1.35f : 1.0f;
+        client.getSoundManager().play(new PositionedSoundInstance(event, SoundCategory.MASTER,
+                VectorConfig.soundVolume, pitch, Random.create(), false, 0,
+                net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
+    }
+
+    private void playPreviewSound() {
+        if (client == null) return;
+        SoundEvent event = switch (VectorConfig.responseSound) {
+            case "ping" -> SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP;
+            case "soft" -> SoundEvents.BLOCK_NOTE_BLOCK_HAT;
+            default -> SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME;
+        };
+        client.getSoundManager().play(new PositionedSoundInstance(event, SoundCategory.MASTER,
+                VectorConfig.soundVolume, 1.0f, Random.create(), false, 0,
+                net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true));
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (button != 0) return super.mouseClicked(mx, my, button);
         for (int i = 0; i < Tab.values().length; i++) {
-            int y = panelY + 66 + i * 39;
-            if (inside(mouseX, mouseY, panelX + 8, y - 6, panelX + 120, y + 22)) {
-                tab = Tab.values()[i];
-                keyFocused = false;
-                modelFocused = false;
+            int ty = panelY + 69 + i * 43;
+            if (inside(mx, my, panelX + 17, ty - 7, panelX + 146, ty + 22)) {
+                if (tab != Tab.values()[i]) { tab = Tab.values()[i]; tabChangedAt = System.currentTimeMillis(); playUiSound(); }
+                keyFocused = modelFocused = false;
                 return true;
             }
         }
-
-        int x = panelX + 145;
-        int y = panelY + 64 + 30;
-        if (tab == Tab.VOICE && inside(mouseX, mouseY, x, y + 133, x + 300, y + 160)) {
-            VectorConfig.voiceEnabled = !VectorConfig.voiceEnabled;
-            VectorConfig.save();
-            return true;
+        int x = panelX + 186, y = panelY + 66 + 29;
+        if (tab == Tab.VOICE && inside(mx, my, x, y + 133, x + 300, y + 161)) {
+            VectorConfig.voiceEnabled = !VectorConfig.voiceEnabled; VectorConfig.save(); playUiSound(); return true;
         }
         if (tab == Tab.AI) {
-            keyFocused = inside(mouseX, mouseY, x, y + 133, x + 330, y + 160);
-            modelFocused = inside(mouseX, mouseY, x, y + 80, x + 330, y + 107);
-            if (inside(mouseX, mouseY, x, y + 27, x + 330, y + 54)) {
-                VectorConfig.aiProvider = VectorConfig.aiProvider.equals("groq") ? "gemini" : "groq";
+            keyFocused = inside(mx, my, x, y + 133, x + 330, y + 160);
+            modelFocused = inside(mx, my, x, y + 80, x + 330, y + 107);
+            if (inside(mx, my, x, y + 27, x + 330, y + 54)) {
+                VectorConfig.aiProvider = VectorConfig.aiProvider.equals("gemini") ? "groq" : "gemini";
                 modelDraft = VectorConfig.aiProvider.equals("gemini") ? "gemini-2.5-flash" : "openai/gpt-oss-120b";
-                VectorConfig.aiModel = modelDraft;
-                VectorConfig.save();
-                keyFocused = modelFocused = false;
-                return true;
+                VectorConfig.aiModel = modelDraft; VectorConfig.save(); playUiSound(); return true;
             }
-            if (inside(mouseX, mouseY, x, y + 174, x + 158, y + 202)) {
+            if (inside(mx, my, x, y + 174, x + 158, y + 202)) {
                 if (!keyDraft.isBlank()) VectorConfig.aiApiKey = keyDraft.trim();
-                VectorConfig.aiModel = modelDraft.trim().isEmpty()
-                        ? (VectorConfig.aiProvider.equals("gemini") ? "gemini-2.5-flash" : "openai/gpt-oss-120b")
-                        : modelDraft.trim();
+                VectorConfig.aiModel = modelDraft.trim().isEmpty() ? (VectorConfig.aiProvider.equals("gemini") ? "gemini-2.5-flash" : "openai/gpt-oss-120b") : modelDraft.trim();
                 if (VectorConfig.aiApiKey != null && !VectorConfig.aiApiKey.isBlank()) VectorConfig.aiEnabled = true;
-                VectorConfig.save();
-                keyDraft = "";
-                keyFocused = modelFocused = false;
-                return true;
+                VectorConfig.save(); keyDraft = ""; keyFocused = modelFocused = false; playUiSound(); return true;
             }
-            if (inside(mouseX, mouseY, x + 170, y + 174, x + 330, y + 202)) {
-                VectorConfig.aiEnabled = !VectorConfig.aiEnabled;
-                VectorConfig.save();
-                keyFocused = modelFocused = false;
-                return true;
+            if (inside(mx, my, x + 170, y + 174, x + 330, y + 202)) {
+                VectorConfig.aiEnabled = !VectorConfig.aiEnabled; VectorConfig.save(); playUiSound(); return true;
             }
             return true;
         }
         if (tab == Tab.SETTINGS) {
-            if (inside(mouseX, mouseY, x, y + 103, x + 300, y + 130)) VectorConfig.showHud = !VectorConfig.showHud;
-            else if (inside(mouseX, mouseY, x, y + 137, x + 300, y + 164)) VectorConfig.notifications = !VectorConfig.notifications;
-            else if (inside(mouseX, mouseY, x, y + 171, x + 300, y + 198)) VectorConfig.language = VectorConfig.language.equals("ru") ? "en" : "ru";
-            else if (inside(mouseX, mouseY, x, y + 205, x + 300, y + 232)) {
-                VectorConfig.addressStyle = "neutral".equals(VectorConfig.addressStyle) ? "master"
-                        : "master".equals(VectorConfig.addressStyle) ? "mistress" : "neutral";
-            }
-            else return super.mouseClicked(mouseX, mouseY, button);
-            VectorConfig.save();
-            return true;
+            if (inside(mx,my,x,y+158,x+154,y+183)) VectorConfig.showHud = !VectorConfig.showHud;
+            else if (inside(mx,my,x+164,y+158,x+318,y+183)) VectorConfig.notifications = !VectorConfig.notifications;
+            else if (inside(mx,my,x,y+189,x+154,y+214)) VectorConfig.addressStyle = "neutral".equals(VectorConfig.addressStyle) ? "master" : "master".equals(VectorConfig.addressStyle) ? "mistress" : "neutral";
+            else if (inside(mx,my,x+164,y+189,x+318,y+214)) VectorConfig.uiSounds = !VectorConfig.uiSounds;
+            else if (inside(mx,my,x,y+220,x+154,y+245)) VectorConfig.voiceSounds = !VectorConfig.voiceSounds;
+            else if (inside(mx,my,x+164,y+220,x+318,y+245)) VectorConfig.soundVolume = VectorConfig.soundVolume >= 0.95f ? 0.1f : Math.min(1f, VectorConfig.soundVolume + 0.15f);
+            else if (inside(mx,my,x,y+251,x+154,y+276)) VectorConfig.backgroundColor = nextColor(VectorConfig.backgroundColor);
+            else if (inside(mx,my,x+164,y+251,x+318,y+276)) VectorConfig.accentColor = nextAccent(VectorConfig.accentColor);
+            else if (inside(mx,my,x,y+282,x+154,y+307)) VectorConfig.outlineColor = nextAccent(VectorConfig.outlineColor);
+            else if (inside(mx,my,x+164,y+282,x+318,y+307)) VectorConfig.backgroundOpacity = VectorConfig.backgroundOpacity >= 100 ? 45 : Math.min(100, VectorConfig.backgroundOpacity + 15);
+            else if (inside(mx,my,x,y+313,x+154,y+338)) VectorConfig.clickSound = nextSound(VectorConfig.clickSound);
+            else if (inside(mx,my,x+164,y+313,x+318,y+338)) VectorConfig.responseSound = nextResponseSound(VectorConfig.responseSound);
+            else if (inside(mx,my,x,y+344,x+318,y+369)) { playPreviewSound(); return true; }
+            else return super.mouseClicked(mx,my,button);
+            VectorConfig.save(); playUiSound(); return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(mx, my, button);
     }
 
-    @Override
-    public boolean charTyped(char chr, int modifiers) {
+    private int nextColor(int current) {
+        int[] colors = {0x182535,0x151A2C,0x202B32,0x2A2034,0x172C2B};
+        return cycle(colors,current);
+    }
+    private int nextAccent(int current) {
+        int[] colors = {0x55D8FF,0xA78BFA,0x70E1B2,0xFFB86B,0xFF7EA8};
+        return cycle(colors,current);
+    }
+    private int cycle(int[] colors,int current) {
+        for(int i=0;i<colors.length;i++) if(colors[i]==current) return colors[(i+1)%colors.length];
+        return colors[0];
+    }
+    private String nextSound(String current) { return switch(current) { case "digital" -> "soft"; case "soft" -> "click"; default -> "digital"; }; }
+    private String nextResponseSound(String current) { return switch(current) { case "chime" -> "ping"; case "ping" -> "soft"; default -> "chime"; }; }
+
+    @Override public boolean charTyped(char chr, int modifiers) {
         if (tab == Tab.AI && (keyFocused || modelFocused) && !Character.isISOControl(chr)) {
             if (keyFocused && keyDraft.length() < 256) keyDraft += chr;
             if (modelFocused && modelDraft.length() < 100) modelDraft += chr;
@@ -254,43 +357,20 @@ public final class VectorScreen extends Screen {
         return super.charTyped(chr, modifiers);
     }
 
-    @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (tab == Tab.AI && (keyFocused || modelFocused)) {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                keyFocused = modelFocused = false;
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) { keyFocused = modelFocused = false; return true; }
+            if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_V && keyFocused && client != null) {
+                String clip = client.keyboard.getClipboard();
+                if (clip != null) { String clean = clip.replaceAll("[\\r\\n\\t]", "").trim(); int left = 256 - keyDraft.length(); if (left > 0) keyDraft += clean.substring(0, Math.min(clean.length(), left)); }
                 return true;
             }
-            if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_V && keyFocused) {
-                if (client != null) {
-                    String clipboard = client.keyboard.getClipboard();
-                    if (clipboard != null && !clipboard.isEmpty()) {
-                        String clean = clipboard.replaceAll("[\\r\\n\\t]", "").trim();
-                        int remaining = 256 - keyDraft.length();
-                        if (remaining > 0) keyDraft += clean.substring(0, Math.min(clean.length(), remaining));
-                    }
-                }
-                return true;
-            }
-            if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_A) {
-                if (keyFocused) keyDraft = "";
-                if (modelFocused) modelDraft = "";
-                return true;
-            }
-            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
-                if (keyFocused && !keyDraft.isEmpty()) keyDraft = keyDraft.substring(0, keyDraft.length() - 1);
-                if (modelFocused && !modelDraft.isEmpty()) modelDraft = modelDraft.substring(0, modelDraft.length() - 1);
-                return true;
-            }
-            if (keyCode == GLFW.GLFW_KEY_ENTER) {
-                keyFocused = modelFocused = false;
-                return true;
-            }
+            if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_A) { if (keyFocused) keyDraft = ""; if (modelFocused) modelDraft = ""; return true; }
+            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) { if (keyFocused && !keyDraft.isEmpty()) keyDraft = keyDraft.substring(0,keyDraft.length()-1); if (modelFocused && !modelDraft.isEmpty()) modelDraft = modelDraft.substring(0,modelDraft.length()-1); return true; }
+            if (keyCode == GLFW.GLFW_KEY_ENTER) { keyFocused = modelFocused = false; return true; }
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
-    private boolean inside(double mx, double my, int left, int top, int right, int bottom) {
-        return mx >= left && mx <= right && my >= top && my <= bottom;
-    }
+    private boolean inside(double mx,double my,int l,int t,int r,int b) { return mx>=l && mx<=r && my>=t && my<=b; }
 }
