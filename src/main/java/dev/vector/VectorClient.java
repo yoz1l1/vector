@@ -98,20 +98,25 @@ public final class VectorClient implements ClientModInitializer {
             VectorHud.render(drawContext);
             if (recording && VectorConfig.showHud) {
                 long now = System.currentTimeMillis();
-                String keyName = org.lwjgl.glfw.GLFW.glfwGetKeyName(VectorConfig.pushToTalkKey, 0);
-                String label = "REC  ·  " + (keyName == null ? "KEY" : keyName.toUpperCase(java.util.Locale.ROOT));
-                int textWidth = MinecraftClient.getInstance().textRenderer.getWidth(label);
-                int width = textWidth + 55;
+                String label = "REC";
+                int width = 78, height = 24;
                 int x = (drawContext.getScaledWindowWidth() - width) / 2, y = 18;
-                drawRounded(drawContext, x, y, width, 22, 0xE817202B);
-                drawRounded(drawContext, x + 7, y + 8, 5, 5, 0xFFFF647F);
+                drawRounded(drawContext, x, y, width, height, 0xF5070C13);
+                drawRounded(drawContext, x + 1, y + 1, width - 2, height - 2, 0xF51B2A38);
+                // Compact microphone glyph: capsule, stem and base.
+                drawRounded(drawContext, x + 10, y + 5, 6, 9, 0xFFFF7185);
+                drawContext.fill(x + 8, y + 9, x + 9, y + 13, 0xFFFF7185);
+                drawContext.fill(x + 17, y + 9, x + 18, y + 13, 0xFFFF7185);
+                drawContext.fill(x + 8, y + 13, x + 18, y + 14, 0xFFFF7185);
+                drawContext.fill(x + 12, y + 14, x + 14, y + 17, 0xFFFF7185);
+                drawContext.fill(x + 10, y + 17, x + 16, y + 18, 0xFFFF7185);
                 drawContext.drawText(MinecraftClient.getInstance().textRenderer,
-                        Text.literal(label), x + 18, y + 7, 0xFFF1F6FA, false);
-                int barsX = x + 23 + textWidth;
+                        Text.literal(label), x + 23, y + 8, 0xFFF1F6FA, false);
+                int barsX = x + 48;
                 for (int i = 0; i < 5; i++) {
-                    int barHeight = 4 + (int)(Math.abs(Math.sin(now / 115.0 + i * 0.9)) * 10);
-                    drawContext.fill(barsX + i * 5, y + 11 - barHeight / 2,
-                            barsX + i * 5 + 3, y + 11 + (barHeight + 1) / 2, 0xFF63D8F2);
+                    int barHeight = 4 + (int)(Math.abs(Math.sin(now / 115.0 + i * 0.9)) * 11);
+                    drawContext.fill(barsX + i * 5, y + 12 - barHeight / 2,
+                            barsX + i * 5 + 3, y + 12 + (barHeight + 1) / 2, 0xFF63D8F2);
                 }
             }
         });
