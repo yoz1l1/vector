@@ -4,8 +4,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.text.Text;
@@ -256,10 +255,10 @@ public final class VectorScreen extends Screen {
 
     private void playUiSound() {
         if (!VectorConfig.uiSounds || client == null) return;
-        SoundEvent event = switch (VectorConfig.clickSound) {
-            case "soft" -> SoundEvents.BLOCK_NOTE_BLOCK_HAT;
-            case "click" -> SoundEvents.UI_BUTTON_CLICK;
-            default -> SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME;
+        Identifier event = switch (VectorConfig.clickSound) {
+            case "soft" -> Identifier.of("minecraft", "block.note_block.hat");
+            case "click" -> Identifier.of("minecraft", "ui.button.click");
+            default -> Identifier.of("minecraft", "block.amethyst_block.chime");
         };
         float pitch = "digital".equals(VectorConfig.clickSound) ? 1.35f : 1.0f;
         client.getSoundManager().play(new PositionedSoundInstance(event, SoundCategory.MASTER,
@@ -269,10 +268,10 @@ public final class VectorScreen extends Screen {
 
     private void playPreviewSound() {
         if (client == null) return;
-        SoundEvent event = switch (VectorConfig.responseSound) {
-            case "ping" -> SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP;
-            case "soft" -> SoundEvents.BLOCK_NOTE_BLOCK_HAT;
-            default -> SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME;
+        Identifier event = switch (VectorConfig.responseSound) {
+            case "ping" -> Identifier.of("minecraft", "entity.experience_orb.pickup");
+            case "soft" -> Identifier.of("minecraft", "block.note_block.hat");
+            default -> Identifier.of("minecraft", "block.amethyst_block.chime");
         };
         client.getSoundManager().play(new PositionedSoundInstance(event, SoundCategory.MASTER,
                 VectorConfig.soundVolume, 1.0f, Random.create(), false, 0,
