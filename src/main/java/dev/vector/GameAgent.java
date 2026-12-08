@@ -10,9 +10,8 @@ import net.minecraft.entity.Entity;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.registry.Registry;
+import net.minecraft.registry.Registries;
 import net.minecraft.block.BlockState;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
@@ -109,7 +108,7 @@ public final class GameAgent {
         for (BlockPos pos : BlockPos.iterateOutwards(center, 4, 2, 4)) {
             BlockState state = client.world.getBlockState(pos);
             if (state.isAir()) continue;
-            Identifier id = Registry.BLOCK.getId(state.getBlock());
+            Identifier id = Registries.BLOCK.getId(state.getBlock());
             out.append(id).append("@").append(pos.getX() - center.getX()).append(",")
                     .append(pos.getY() - center.getY()).append(",").append(pos.getZ() - center.getZ()).append("; ");
             if (++listed >= 65) break;
