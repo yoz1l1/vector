@@ -30,7 +30,7 @@ public final class VectorConfig {
     public static boolean voiceSounds = true;
     public static float soundVolume = 0.65f;
     public static boolean ttsEnabled = true;
-    public static String ttsVoice = "ru-RU-Wavenet-A";
+    public static String ttsVoice = "ru_RU-irina-medium";
     public static String googleTtsApiKey = "";
     public static float ttsVolume = 0.85f;
     /** click, soft, digital */
@@ -75,7 +75,7 @@ public final class VectorConfig {
             voiceSounds = getBoolean(json, "voiceSounds", true);
             soundVolume = Math.max(0.0f, Math.min(1.0f, getFloat(json, "soundVolume", 0.65f)));
             ttsEnabled = getBoolean(json, "ttsEnabled", true);
-            ttsVoice = getString(json, "ttsVoice", "ru-RU-Wavenet-A");
+            ttsVoice = getString(json, "ttsVoice", "ru_RU-irina-medium");
             googleTtsApiKey = getString(json, "googleTtsApiKey", "");
             ttsVolume = Math.max(0.0f, Math.min(1.0f, getFloat(json, "ttsVolume", 0.85f)));
             clickSound = getString(json, "clickSound", "digital");
