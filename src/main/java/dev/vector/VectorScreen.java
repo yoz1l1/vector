@@ -223,22 +223,23 @@ public final class VectorScreen extends Screen {
                 bindingAction != null && bindingAction.equals("menu") ? "НАЖМИ КЛАВИШУ..." : "БИНД МЕНЮ", accent);
         drawColumnLine(c, "КЛАВИША ЗАПИСИ", keyName(VectorConfig.pushToTalkKey) + " / HOLD", x, 260, y + 154);
         drawColumnLine(c, "КЛАВИША МЕНЮ", keyName(VectorConfig.menuKey), x, 260, y + 177);
+        drawButton(c, x, y + 198, 260, 26,
+                "ПОЛЬЗОВАТЕЛЯ: " + ("female".equalsIgnoreCase(VectorConfig.voiceGender) ? "ЖЕНСКИЙ" : "МУЖСКОЙ"), accent);
 
         c.fill(rightX - 14, y - 2, rightX - 13, y + 248, 0x66527A91);
         c.drawText(textRenderer, Text.literal("ЛОКАЛЬНАЯ ОЗВУЧКА"), rightX, y, 0xFF8BE0FF, false);
         drawColumnLine(c, "ДВИЖОК", "PIPER TTS", rightX, 270, y + 27);
-        drawColumnLine(c, "ГОЛОС", "ИРИНА · РУССКИЙ", rightX, 270, y + 51);
-        drawButton(c, rightX, y + 76, 270, 28, "УСТАНОВИТЬ / ПРОВЕРИТЬ PIPER", accent);
-        drawButton(c, rightX, y + 112, 270, 28,
+        drawButton(c, rightX, y + 46, 270, 28,
+                "ГОЛОС: " + VoiceOutput.getVoiceLabel(VectorConfig.ttsVoice), accent);
+        drawButton(c, rightX, y + 82, 270, 28, "УСТАНОВИТЬ / ПРОВЕРИТЬ PIPER", accent);
+        drawButton(c, rightX, y + 118, 270, 28,
                 VectorConfig.ttsEnabled ? "ОЗВУЧКА: ВКЛЮЧЕНА" : "ОЗВУЧКА: ВЫКЛЮЧЕНА", accent);
-        drawButton(c, rightX, y + 148, 270, 28, "ТЕСТ ГОЛОСА", accent);
-        drawSlider(c, rightX, y + 190, 270, "ГРОМКОСТЬ ОЗВУЧКИ", VectorConfig.ttsVolume);
+        drawButton(c, rightX, y + 154, 270, 28, "ТЕСТ ГОЛОСА", accent);
+        drawSlider(c, rightX, y + 194, 270, "ГРОМКОСТЬ ОЗВУЧКИ", VectorConfig.ttsVolume);
         String status = VoiceOutput.getLastError();
         int statusColor = status.contains("ГОТОВ") ? 0xFF8BF0BD : 0xFFFFC58B;
-        // Render the complete diagnostic instead of cutting it after 39 chars.
-        // Wrap by pixel width so native process exit codes remain readable.
         var statusLines = textRenderer.wrapLines(Text.literal(status), 270);
-        int statusY = y + 222;
+        int statusY = y + 226;
         int maxStatusLines = Math.max(1, Math.min(5, (panelY + panelHeight - 12 - statusY) / 10));
         for (int i = 0; i < Math.min(statusLines.size(), maxStatusLines); i++) {
             c.drawText(textRenderer, statusLines.get(i), rightX, statusY + i * 10, statusColor, false);
@@ -248,6 +249,7 @@ public final class VectorScreen extends Screen {
                     statusColor, false);
         }
     }
+
     private void renderAI(DrawContext c, int x, int y, int accent) {
         drawLine(c, "ПОДКЛЮЧЕНИЕ", aiStatus(), x, y);
         drawButton(c, x, y + 27, 330, 27, "ОСНОВНАЯ СЕТЬ: " + VectorConfig.aiProvider.toUpperCase() + "  /  СМЕНИТЬ", accent);
