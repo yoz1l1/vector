@@ -35,7 +35,7 @@ public final class VectorHud {
         response = value == null ? "" : value;
         if (shownAt == 0L) shownAt = System.currentTimeMillis();
         long token = ++responseToken;
-        visibleUntil = System.currentTimeMillis() + 5000L;
+        visibleUntil = VectorConfig.ttsEnabled ? Long.MAX_VALUE : System.currentTimeMillis() + 5000L;
         if (!response.isBlank() && !response.startsWith("Анализирую")) {
             if (VectorConfig.voiceSounds) playVoiceSound();
             if (VectorConfig.ttsEnabled) {
