@@ -136,11 +136,12 @@ public final class GameAgent {
             JsonObject action = element.getAsJsonObject();
             String type = action.get("action").getAsString();
             int slot = action.has("slot") ? action.get("slot").getAsInt() : -1;
-            if (slot < 0 || slot > 35) throw new IllegalArgumentException("Индекс слота вне диапазона 0..35.");
             if ("select_slot".equals(type)) {
+                if (slot < 0 || slot > 8) throw new IllegalArgumentException("Индекс хотбара вне диапазона 0..8.");
                 if (slot > 8) throw new IllegalArgumentException("Для выбора руки нужен слот хотбара.");
                 client.player.getInventory().selectedSlot = slot;
             } else if ("swap_to_hand".equals(type)) {
+                if (slot < 0 || slot > 35) throw new IllegalArgumentException("Индекс инвентаря вне диапазона 0..35.");
                 int screenSlot = -1;
                 for (int i = 0; i < client.player.currentScreenHandler.slots.size(); i++) {
                     Slot candidate = client.player.currentScreenHandler.slots.get(i);
@@ -152,6 +153,16 @@ public final class GameAgent {
                 if (screenSlot < 0) throw new IllegalArgumentException("Не удалось найти слот предмета в открытом интерфейсе.");
                 client.interactionManager.clickSlot(client.player.currentScreenHandler.syncId, screenSlot,
                         client.player.getInventory().selectedSlot, SlotActionType.SWAP, client.player);
+            } else if ("quick_move".equals(type)) {
+                if (client.player.currentScreenHandler == client.player.playerScreenHandler)
+                    throw new IllegalArgumentException("Сначала самостоятельно открой контейнер.");
+                int screenSlot = action.has("screen_slot") ? action.get("screen_slot").getAsInt() : -1;
+                if (screenSlot < 0 || screenSlot >= client.player.currentScreenHandler.slots.size())
+                    throw new IllegalArgumentException("Индекс слота интерфейса вне диапазона.");
+                Slot candidate = client.player.currentScreenHandler.slots.get(screenSlot);
+                if (candidate.getStack().isEmpty()) throw new IllegalArgumentException("Слот пуст.");
+                client.interactionManager.clickSlot(client.player.currentScreenHandler.syncId,
+                        screenSlot, 0, SlotActionType.QUICK_MOVE, client.player);
             } else {
                 throw new IllegalArgumentException("Действие запрещено: " + type);
             }
