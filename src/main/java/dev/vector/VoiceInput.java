@@ -105,7 +105,32 @@ public final class VoiceInput implements AutoCloseable {
                 value.append(c);
             }
         }
-        return value.toString().trim();
+        return repairCyrillicMojibake(value.toString().trim());
+    }
+
+    /**
+     * Repairs UTF-8 text that was mistakenly decoded as Windows-1251.
+     * This is only applied when the input has the characteristic Cyrillic
+     * mojibake markers and the conversion produces readable Cyrillic text.
+     */
+    private static String repairCyrillicMojibake(String text) {
+        if (text.isEmpty() || !(text.contains("Р") || text.contains("С"))) {
+            return text;
+        }
+
+        try {
+            byte[] windows1251Bytes = text.getBytes(java.nio.charset.Charset.forName("windows-1251"));
+            String repaired = new String(windows1251Bytes, java.nio.charset.StandardCharsets.UTF_8);
+
+            long originalMarkers = text.chars().filter(c -> c == 'Р' || c == 'С').count();
+            long repairedCyrillic = repaired.chars()
+                    .filter(c -> c >= '\\u0400' && c <= '\\u04FF')
+                    .count();
+
+            return repairedCyrillic > originalMarkers ? repaired : text;
+        } catch (Exception ignored) {
+            return text;
+        }
     }
 
     @Override
