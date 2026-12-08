@@ -25,7 +25,7 @@ public final class VectorConfig {
     public static int backgroundColor = 0x182535;
     public static int accentColor = 0x55D8FF;
     public static int outlineColor = 0x527A91;
-    public static int backgroundOpacity = 92;
+    public static int backgroundOpacity = 82;
     public static boolean uiSounds = true;
     public static boolean voiceSounds = true;
     public static float soundVolume = 0.65f;
@@ -69,7 +69,7 @@ public final class VectorConfig {
             backgroundColor = getInt(json, "backgroundColor", 0x182535);
             accentColor = getInt(json, "accentColor", 0x55D8FF);
             outlineColor = getInt(json, "outlineColor", 0x527A91);
-            backgroundOpacity = Math.max(35, Math.min(100, getInt(json, "backgroundOpacity", 92)));
+            backgroundOpacity = Math.max(15, Math.min(95, getInt(json, "backgroundOpacity", 82)));
             uiSounds = getBoolean(json, "uiSounds", true);
             voiceSounds = getBoolean(json, "voiceSounds", true);
             soundVolume = Math.max(0.0f, Math.min(1.0f, getFloat(json, "soundVolume", 0.65f)));
