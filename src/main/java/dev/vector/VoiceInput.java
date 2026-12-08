@@ -97,7 +97,7 @@ public final class VoiceInput implements AutoCloseable {
             if (escaped) {
                 value.append(c == 'n' ? ' ' : c);
                 escaped = false;
-            } else if (c == '\\\\') {
+            } else if (c == '\\') {
                 escaped = true;
             } else if (c == '"') {
                 break;
