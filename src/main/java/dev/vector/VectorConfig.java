@@ -20,6 +20,17 @@ public final class VectorConfig {
     public static String assistantName = "V.E.C.T.O.R.";
     /** master, mistress, or neutral */
     public static String addressStyle = "neutral";
+    public static int backgroundColor = 0x182535;
+    public static int accentColor = 0x55D8FF;
+    public static int outlineColor = 0x527A91;
+    public static int backgroundOpacity = 92;
+    public static boolean uiSounds = true;
+    public static boolean voiceSounds = true;
+    public static float soundVolume = 0.65f;
+    /** click, soft, digital */
+    public static String clickSound = "digital";
+    /** ping, chime, soft */
+    public static String responseSound = "chime";
     public static boolean aiEnabled = false;
     public static String aiProvider = "groq";
     public static String aiApiKey = "";
@@ -42,6 +53,15 @@ public final class VectorConfig {
             language = getString(json, "language", "ru");
             assistantName = getString(json, "assistantName", "V.E.C.T.O.R.");
             addressStyle = getString(json, "addressStyle", "neutral");
+            backgroundColor = getInt(json, "backgroundColor", 0x182535);
+            accentColor = getInt(json, "accentColor", 0x55D8FF);
+            outlineColor = getInt(json, "outlineColor", 0x527A91);
+            backgroundOpacity = Math.max(35, Math.min(100, getInt(json, "backgroundOpacity", 92)));
+            uiSounds = getBoolean(json, "uiSounds", true);
+            voiceSounds = getBoolean(json, "voiceSounds", true);
+            soundVolume = Math.max(0.0f, Math.min(1.0f, getFloat(json, "soundVolume", 0.65f)));
+            clickSound = getString(json, "clickSound", "digital");
+            responseSound = getString(json, "responseSound", "chime");
             aiEnabled = getBoolean(json, "aiEnabled", false);
             aiProvider = getString(json, "aiProvider", "groq");
             aiApiKey = getString(json, "aiApiKey", "");
@@ -60,6 +80,15 @@ public final class VectorConfig {
         json.addProperty("language", language);
         json.addProperty("assistantName", assistantName);
         json.addProperty("addressStyle", addressStyle);
+        json.addProperty("backgroundColor", backgroundColor);
+        json.addProperty("accentColor", accentColor);
+        json.addProperty("outlineColor", outlineColor);
+        json.addProperty("backgroundOpacity", backgroundOpacity);
+        json.addProperty("uiSounds", uiSounds);
+        json.addProperty("voiceSounds", voiceSounds);
+        json.addProperty("soundVolume", soundVolume);
+        json.addProperty("clickSound", clickSound);
+        json.addProperty("responseSound", responseSound);
         json.addProperty("aiEnabled", aiEnabled);
         json.addProperty("aiProvider", aiProvider);
         json.addProperty("aiApiKey", aiApiKey);
@@ -75,6 +104,16 @@ public final class VectorConfig {
     private static boolean getBoolean(JsonObject json, String key, boolean fallback) {
         return json.has(key) && json.get(key).isJsonPrimitive()
                 ? json.get(key).getAsBoolean() : fallback;
+    }
+
+    private static int getInt(JsonObject json, String key, int fallback) {
+        try { return json.has(key) ? json.get(key).getAsInt() : fallback; }
+        catch (Exception ignored) { return fallback; }
+    }
+
+    private static float getFloat(JsonObject json, String key, float fallback) {
+        try { return json.has(key) ? json.get(key).getAsFloat() : fallback; }
+        catch (Exception ignored) { return fallback; }
     }
 
     private static String getString(JsonObject json, String key, String fallback) {
