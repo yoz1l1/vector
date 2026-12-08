@@ -250,6 +250,22 @@ public final class VectorScreen extends Screen {
                 keyFocused = modelFocused = false;
                 return true;
             }
+            if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_V && keyFocused) {
+                if (client != null) {
+                    String clipboard = client.keyboard.getClipboard();
+                    if (clipboard != null && !clipboard.isEmpty()) {
+                        String clean = clipboard.replaceAll("[\\r\\n\\t]", "").trim();
+                        int remaining = 256 - keyDraft.length();
+                        if (remaining > 0) keyDraft += clean.substring(0, Math.min(clean.length(), remaining));
+                    }
+                }
+                return true;
+            }
+            if (Screen.hasControlDown() && keyCode == GLFW.GLFW_KEY_A) {
+                if (keyFocused) keyDraft = "";
+                if (modelFocused) modelDraft = "";
+                return true;
+            }
             if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
                 if (keyFocused && !keyDraft.isEmpty()) keyDraft = keyDraft.substring(0, keyDraft.length() - 1);
                 if (modelFocused && !modelDraft.isEmpty()) modelDraft = modelDraft.substring(0, modelDraft.length() - 1);
