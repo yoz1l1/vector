@@ -34,11 +34,11 @@ public final class VoiceOutput {
     private static final String IRINA_BASE =
             "https://huggingface.co/rhasspy/piper-voices/resolve/2f8dbe0/ru/ru_RU/irina/medium/";
     private static final String DMITRI_BASE =
-            "https://huggingface.co/rhasspy/piper-voices/resolve/2f358b6/ru/ru_RU/dmitri/medium/";
+            "https://huggingface.co/rhasspy/piper-voices/resolve/a31bce3ed50c05399b2a830efd1c607df03cf4b5/ru/ru_RU/dmitri/medium/";
     private static final String IRINA_SHA256 =
             "8ff38212d23da300bbe3705c645e6e5b9475f0bfde01558eb17813e22acaaaaa";
     private static final String DMITRI_SHA256 =
-            "9ed9941bac7373f2ec1be36627e0e71a349a59ca5522d4363fd50701db05193a";
+            "f073356ebc4bd0f80c5af58df2953a5988bd5bdab1eb38635ce960b071fbefcb";
     private static final AtomicLong GENERATION = new AtomicLong();
     private static final Object INSTALL_LOCK = new Object();
     private static final Object PLAYBACK_LOCK = new Object();
@@ -153,8 +153,17 @@ public final class VoiceOutput {
         synchronized (INSTALL_LOCK) {
             voice = selectedVoice(voice);
             Path exe = findExecutable();
-            if (Files.isRegularFile(exe) && Files.isRegularFile(modelPath(voice))
-                    && Files.isRegularFile(configPath(voice))) return;
+            Path selectedModel = modelPath(voice);
+            Path selectedConfig = configPath(voice);
+            boolean modelValid = Files.isRegularFile(selectedModel)
+                    && modelHash(voice).equalsIgnoreCase(sha256(selectedModel));
+            boolean configValid = Files.isRegularFile(selectedConfig);
+            if (configValid && DMITRI.equals(voice)) {
+                String configText = Files.readString(selectedConfig, StandardCharsets.UTF_8);
+                configValid = configText.contains("\\"piper_version\\": \\"1.0.0\\"")
+                        && !configText.contains("vowel_clusters");
+            }
+            if (Files.isRegularFile(exe) && modelValid && configValid) return;
 
             String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
             String arch = System.getProperty("os.arch", "").toLowerCase(java.util.Locale.ROOT);
@@ -180,7 +189,7 @@ public final class VoiceOutput {
             Path config = configPath(voice);
             String modelName = modelFile(voice);
             String configName = configFile(voice);
-            if (!Files.isRegularFile(model)) {
+            if (!Files.isRegularFile(model) || !modelHash(voice).equalsIgnoreCase(sha256(model))) {
                 lastError = "Загружаю голосовую модель " + getVoiceLabel(voice) + " (около 63 МБ)...";
                 Path temp = model.resolveSibling(modelName + ".part");
                 download(voiceBase(voice) + modelName, temp, 100L * 1024L * 1024L);
@@ -191,7 +200,7 @@ public final class VoiceOutput {
                 }
                 Files.move(temp, model, StandardCopyOption.REPLACE_EXISTING);
             }
-            if (!Files.isRegularFile(config)) {
+            if (!Files.isRegularFile(config) || (DMITRI.equals(voice) && !configCompatibleWithLegacyPiper(config))) {
                 lastError = "Загружаю конфигурацию " + getVoiceLabel(voice) + "...";
                 Path temp = config.resolveSibling(configName + ".part");
                 download(voiceBase(voice) + configName, temp, 1024L * 1024L);
@@ -199,6 +208,16 @@ public final class VoiceOutput {
                 Files.move(temp, config, StandardCopyOption.REPLACE_EXISTING);
             }
             lastError = "PIPER ГОТОВ · ЛОКАЛЬНО";
+        }
+    }
+
+    private static boolean configCompatibleWithLegacyPiper(Path config) {
+        try {
+            String content = Files.readString(config, StandardCharsets.UTF_8);
+            return content.contains("\\"piper_version\\": \\"1.0.0\\"")
+                    && !content.contains("vowel_clusters");
+        } catch (Exception ignored) {
+            return false;
         }
     }
 
