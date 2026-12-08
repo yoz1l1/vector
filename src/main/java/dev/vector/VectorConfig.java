@@ -18,6 +18,10 @@ public final class VectorConfig {
     public static boolean notifications = true;
     public static String language = "ru";
     public static String assistantName = "V.E.C.T.O.R.";
+    public static boolean aiEnabled = false;
+    public static String aiProvider = "groq";
+    public static String aiApiKey = "";
+    public static String aiModel = "openai/gpt-oss-120b";
 
     private VectorConfig() {}
 
@@ -35,6 +39,10 @@ public final class VectorConfig {
             notifications = getBoolean(json, "notifications", true);
             language = getString(json, "language", "ru");
             assistantName = getString(json, "assistantName", "V.E.C.T.O.R.");
+            aiEnabled = getBoolean(json, "aiEnabled", false);
+            aiProvider = getString(json, "aiProvider", "groq");
+            aiApiKey = getString(json, "aiApiKey", "");
+            aiModel = getString(json, "aiModel", "openai/gpt-oss-120b");
         } catch (Exception exception) {
             System.err.println("[VECTOR] Не удалось прочитать config.json: " + exception.getMessage());
         }
@@ -48,6 +56,10 @@ public final class VectorConfig {
         json.addProperty("notifications", notifications);
         json.addProperty("language", language);
         json.addProperty("assistantName", assistantName);
+        json.addProperty("aiEnabled", aiEnabled);
+        json.addProperty("aiProvider", aiProvider);
+        json.addProperty("aiApiKey", aiApiKey);
+        json.addProperty("aiModel", aiModel);
         try {
             Files.createDirectories(file.getParent());
             Files.writeString(file, GSON.toJson(json), StandardCharsets.UTF_8);
