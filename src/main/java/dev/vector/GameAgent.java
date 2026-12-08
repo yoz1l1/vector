@@ -550,15 +550,24 @@ public final class GameAgent {
             VectorHud.setResponse("Перенос из сумки завершён. Обработано слотов: " + moved + ".");
             return;
         }
-        String wanted = task.itemName.toLowerCase(java.util.Locale.ROOT);
+        String wanted = normalizeItemName(task.itemName);
+        int exactBagMatch = -1;
+        int partialBagMatch = -1;
+        int partialBagMatches = 0;
         for (int i = 0; i < client.player.currentScreenHandler.slots.size(); i++) {
             Slot slot = client.player.currentScreenHandler.slots.get(i);
             if (slot.inventory == client.player.getInventory() || slot.getStack().isEmpty()) continue;
             ItemStack stack = slot.getStack();
-            String display = stack.getName().getString().toLowerCase(java.util.Locale.ROOT);
-            String id = Registries.ITEM.getId(stack.getItem()).toString().toLowerCase(java.util.Locale.ROOT);
-            if (wanted.equals(display) || wanted.equals(id)) { sourceScreenSlot = i; break; }
+            String display = normalizeItemName(stack.getName().getString());
+            String id = normalizeItemName(Registries.ITEM.getId(stack.getItem()).toString());
+            if (wanted.equals(display) || wanted.equals(id)) { exactBagMatch = i; break; }
+            if (wanted.length() >= 3 && display.contains(wanted)) {
+                partialBagMatch = i;
+                partialBagMatches++;
+            }
         }
+        sourceScreenSlot = exactBagMatch >= 0 ? exactBagMatch
+                : partialBagMatches == 1 ? partialBagMatch : -1;
         if (sourceScreenSlot < 0) {
             restoreBagSlot(client, task);
             client.player.closeHandledScreen(); pendingBag = null;
