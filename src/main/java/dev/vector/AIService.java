@@ -62,7 +62,7 @@ public final class AIService {
                     secondary = "groq".equals(primary) ? "gemini" : "groq";
                     String secondaryKey = apiKey(secondary);
                     if (VectorConfig.aiAutoFallback && first.isQuotaFailure() && !secondaryKey.isBlank()) {
-                        answer = request(secondary, userText);
+                        answer = request(secondary, promptWithContext);
                         used = secondary;
                     } else {
                         throw first;
