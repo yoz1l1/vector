@@ -197,7 +197,7 @@ public final class VectorHud {
     private static void renderPhoneShortcut(DrawContext context, MinecraftClient client, int sw, int sh) {
         // Compact phone-shaped marker placed immediately to the left of the hotbar.
         int x = sw / 2 - 121;
-        int y = sh - 43;
+        int y = sh - 35;
         rounded(context, x - 1, y - 1, 24, 36, 7, 0xFF02070B);
         rounded(context, x, y, 22, 34, 6, 0xFF263746);
         rounded(context, x + 2, y + 3, 18, 27, 4, 0xFF102432);
