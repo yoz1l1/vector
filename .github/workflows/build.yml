@@ -6,27 +6,73 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Build and verify Fabric mod
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.6'
-      - name: Build mod
+
+      - name: Compile and run checks
         run: gradle --no-daemon clean build
-      - name: Upload mod JAR
+
+      - name: Verify and prepare install package
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          MOD_JAR="$(find build/libs -maxdepth 1 -type f -name 'vector-*.jar' ! -name '*-sources.jar' -print -quit)"
+          if [[ -z "${MOD_JAR}" ]]; then
+            echo "Installable mod JAR not found in build/libs."
+            exit 1
+          fi
+
+          jar tf "${MOD_JAR}" | grep -Fxq 'fabric.mod.json'
+          jar tf "${MOD_JAR}" | grep -Fxq 'dev/vector/VectorPhoneScreen.class'
+          jar tf "${MOD_JAR}" | grep -Fxq 'dev/vector/UserModuleManager.class'
+          unzip -t "${MOD_JAR}" >/dev/null
+
+          mkdir -p dist
+          cp "${MOD_JAR}" dist/
+          cat > dist/INSTALL-RU.txt <<'EOF'
+          VECTOR — Fabric 1.20.4
+
+          1. Установи Fabric Loader для Minecraft 1.20.4 и Java 17.
+          2. Скопируй vector-*.jar в папку .minecraft/mods.
+          3. Запусти игру один раз.
+          4. Для распознавания речи скачай русскую модель Vosk и распакуй её так,
+             чтобы файлы модели лежали непосредственно в .minecraft/config/vector/vosk-model-ru.
+          5. В игре удерживай V для записи голоса. Нажми J, чтобы открыть телефон VECTOR.
+
+          Piper TTS автоматически загружает локальные компоненты при первом запуске
+          на Windows x64. Для AI-ответов укажи собственный API-ключ в разделе ИИ.
+          Не публикуй API-ключи и не отправляй их в репозиторий.
+          EOF
+          (
+            cd dist
+            sha256sum ./*.jar > SHA256SUMS.txt
+          )
+          ls -lah dist
+
+      - name: Upload installable mod package
         uses: actions/upload-artifact@v4
         with:
-          name: vector-fabric-1.20.4
-          path: build/libs/*.jar
+          name: VECTOR-Fabric-1.20.4
+          path: dist/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
