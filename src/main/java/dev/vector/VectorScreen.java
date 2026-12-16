@@ -1109,7 +1109,7 @@ public final class VectorScreen extends Screen {
         int max = moduleEditorFocus == 0 ? 40 : moduleEditorFocus == 1 ? 100 : 3000;
         int available = max - current.length();
         if (available <= 0) return;
-        String addition = value.replace("\\r", "").replace("\\u0000", "");
+        String addition = value.replace("\r", "").replace("\u0000", "");
         if (moduleEditorFocus != 2) addition = addition.replaceAll("[\\\\n\\\\t]", " ");
         setModuleEditorText(current + addition.substring(0, Math.min(available, addition.length())));
     }
