@@ -2,7 +2,7 @@ name: Build VECTOR
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feat/vector-voice-context-ui ]
   pull_request:
   workflow_dispatch:
 
@@ -45,11 +45,37 @@ jobs:
           mkdir -p dist
           ENTRY_LIST="$(mktemp)"
           jar tf "${MOD_JAR}" > "${ENTRY_LIST}"
-          grep -Fxq 'fabric.mod.json' "${ENTRY_LIST}"
-          grep -Fxq 'dev/vector/VectorPhoneScreen.class' "${ENTRY_LIST}"
-          grep -Fxq 'dev/vector/UserModuleManager.class' "${ENTRY_LIST}"
-          rm -f "${ENTRY_LIST}"
+
+          REQUIRED_ENTRIES=(
+            'fabric.mod.json'
+            'META-INF/jars/vosk-0.3.45.jar'
+            'assets/vector/lang/en_us.json'
+            'assets/vector/lang/ru_ru.json'
+            'dev/vector/AIService.class'
+            'dev/vector/GameActions.class'
+            'dev/vector/GameAgent.class'
+            'dev/vector/UserModuleManager.class'
+            'dev/vector/VectorClient.class'
+            'dev/vector/VectorConfig.class'
+            'dev/vector/VectorHud.class'
+            'dev/vector/VectorPhoneScreen.class'
+            'dev/vector/VectorScreen.class'
+            'dev/vector/VoiceInput.class'
+            'dev/vector/VoiceOutput.class'
+          )
+
+          for required in "${REQUIRED_ENTRIES[@]}"; do
+            if ! grep -Fxq "${required}" "${ENTRY_LIST}"; then
+              echo "Required mod entry is missing: ${required}"
+              rm -f "${ENTRY_LIST}"
+              exit 1
+            fi
+          done
+
+          echo "Verified required JAR entries:"
+          printf '  %s\n' "${REQUIRED_ENTRIES[@]}"
           unzip -t "${MOD_JAR}" >/dev/null
+          rm -f "${ENTRY_LIST}"
 
           cp "${MOD_JAR}" dist/
           cat > dist/INSTALL-RU.txt <<'EOF'
@@ -66,11 +92,28 @@ jobs:
           на Windows x64. Для AI-ответов укажи собственный API-ключ в разделе ИИ.
           Не публикуй API-ключи и не отправляй их в репозиторий.
           EOF
+
+          JAR_NAME="$(basename "${MOD_JAR}")"
+          JAR_SIZE_BYTES="$(stat -c '%s' "${MOD_JAR}")"
+          JAR_SHA256="$(sha256sum "${MOD_JAR}" | awk '{print $1}')"
+          {
+            printf 'Repository: %s\n' "${GITHUB_REPOSITORY}"
+            printf 'Branch/ref: %s\n' "${GITHUB_REF_NAME}"
+            printf 'Commit: %s\n' "${GITHUB_SHA}"
+            printf 'Workflow run: %s\n' "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            printf 'Minecraft: 1.20.4\n'
+            printf 'Java: 17\n'
+            printf 'JAR: %s\n' "${JAR_NAME}"
+            printf 'JAR size (bytes): %s\n' "${JAR_SIZE_BYTES}"
+            printf 'JAR SHA-256: %s\n' "${JAR_SHA256}"
+          } > dist/BUILD-INFO.txt
+
           (
             cd dist
             sha256sum ./*.jar > SHA256SUMS.txt
           )
           ls -lah dist
+          echo "Final JAR: ${JAR_NAME} (${JAR_SIZE_BYTES} bytes, SHA-256 ${JAR_SHA256})"
 
       - name: Upload installable mod package
         uses: actions/upload-artifact@v4
