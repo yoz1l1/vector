@@ -275,7 +275,7 @@ public final class GameAgent {
             if (!message.isBlank() && !isCompletionClaim(message)) {
                 VectorHud.setResponse(message, speakResponse, showResponseText);
             } else {
-                VectorHud.setResponse("Не выполнено: нейросеть не прислала корректную команду. Скажи запрос ещё раз.");
+                VectorHud.setResponse("Не выполнено: нейросеть не прислала корректную команду. Скажи запрос ещё раз.", speakResponse, showResponseText);
             }
             return;
         }
@@ -357,7 +357,8 @@ public final class GameAgent {
             VectorHud.setResponse(message.isBlank() ? "Выполнено." : message, speakResponse, showResponseText);
         } catch (Exception actionError) {
             VectorHud.setResponse("Не выполнено: " + (actionError.getMessage() == null
-                    ? actionError.getClass().getSimpleName() : actionError.getMessage()));
+                    ? actionError.getClass().getSimpleName() : actionError.getMessage()),
+                    speakResponse, showResponseText);
         }
     }
 
