@@ -234,6 +234,10 @@ public final class GameAgent {
 
         String mode = root.has("mode") && root.get("mode").isJsonPrimitive()
                 ? root.get("mode").getAsString() : "chat";
+        boolean speakResponse = VectorConfig.ttsEnabled
+                && (!root.has("speak") || !root.get("speak").isJsonPrimitive() || root.get("speak").getAsBoolean());
+        boolean showResponseText = !root.has("show_text") || !root.get("show_text").isJsonPrimitive()
+                || root.get("show_text").getAsBoolean();
         String message = "";
         for (String field : new String[]{"message", "reply", "response", "text"}) {
             if (root.has(field) && root.get(field).isJsonPrimitive()) {
@@ -252,7 +256,7 @@ public final class GameAgent {
         if ("chat".equalsIgnoreCase(mode)) {
             VectorHud.setResponse(message.isBlank() || isCompletionClaim(message)
                     ? "Нейросеть не сформировала содержательный ответ. Повтори запрос."
-                    : message);
+                    : message, speakResponse, showResponseText);
             return;
         }
 
@@ -261,7 +265,7 @@ public final class GameAgent {
         if (!settings && !inventory) {
             VectorHud.setResponse(message.isBlank()
                     ? "Не удалось определить тип ответа. Попробуй сформулировать запрос иначе."
-                    : message);
+                    : message, speakResponse, showResponseText);
             return;
         }
 
@@ -269,7 +273,7 @@ public final class GameAgent {
                 ? root.getAsJsonArray("actions") : null;
         if (actions == null || actions.isEmpty() || actions.size() > 4) {
             if (!message.isBlank() && !isCompletionClaim(message)) {
-                VectorHud.setResponse(message);
+                VectorHud.setResponse(message, speakResponse, showResponseText);
             } else {
                 VectorHud.setResponse("Не выполнено: нейросеть не прислала корректную команду. Скажи запрос ещё раз.");
             }
@@ -350,7 +354,7 @@ public final class GameAgent {
                     throw new IllegalArgumentException("Неизвестное действие: " + type);
                 }
             }
-            VectorHud.setResponse(message.isBlank() ? "Выполнено." : message);
+            VectorHud.setResponse(message.isBlank() ? "Выполнено." : message, speakResponse, showResponseText);
         } catch (Exception actionError) {
             VectorHud.setResponse("Не выполнено: " + (actionError.getMessage() == null
                     ? actionError.getClass().getSimpleName() : actionError.getMessage()));
