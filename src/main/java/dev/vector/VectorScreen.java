@@ -343,8 +343,7 @@ public final class VectorScreen extends Screen {
         drawButton(c, x, y + 252, 330, 25, "АВТОПЕРЕКЛЮЧЕНИЕ: " + (VectorConfig.aiAutoFallback ? "ВКЛ" : "ВЫКЛ"), accent);
         drawButton(c, x, y + 282, 330, 27,
                 "КОНТЕКСТ ДИАЛОГА: " + (VectorConfig.conversationContextEnabled ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН"), accent);
-        c.drawText(textRenderer, Text.literal("Хранит последние 6 обменов, чтобы Vector понимал продолжение темы."), x, y + 314, 0xFFB5C9D8, false);
-        c.drawText(textRenderer, Text.literal("Контекст остаётся в памяти только до закрытия игры."), x, y + 326, 0xFF91A9B8, false);
+        c.drawText(textRenderer, Text.literal("Помнит 6 последних обменов до закрытия игры и понимает продолжение темы."), x, y + 314, 0xFFB5C9D8, false);
     }
 
     private void renderModules(DrawContext c, int x, int y, int accent) {
