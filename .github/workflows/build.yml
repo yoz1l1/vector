@@ -42,12 +42,15 @@ jobs:
             exit 1
           fi
 
-          jar tf "${MOD_JAR}" | grep -Fxq 'fabric.mod.json'
-          jar tf "${MOD_JAR}" | grep -Fxq 'dev/vector/VectorPhoneScreen.class'
-          jar tf "${MOD_JAR}" | grep -Fxq 'dev/vector/UserModuleManager.class'
+          mkdir -p dist
+          ENTRY_LIST="$(mktemp)"
+          jar tf "${MOD_JAR}" > "${ENTRY_LIST}"
+          grep -Fxq 'fabric.mod.json' "${ENTRY_LIST}"
+          grep -Fxq 'dev/vector/VectorPhoneScreen.class' "${ENTRY_LIST}"
+          grep -Fxq 'dev/vector/UserModuleManager.class' "${ENTRY_LIST}"
+          rm -f "${ENTRY_LIST}"
           unzip -t "${MOD_JAR}" >/dev/null
 
-          mkdir -p dist
           cp "${MOD_JAR}" dist/
           cat > dist/INSTALL-RU.txt <<'EOF'
           VECTOR — Fabric 1.20.4
