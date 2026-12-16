@@ -22,6 +22,7 @@ public final class GameAgent {
     private static boolean waiting;
     private static volatile boolean lastSpeakResponse = true;
     private static volatile boolean lastShowResponseText = true;
+    private static volatile String currentUserRequest = "";
     private static PendingBagTransfer pendingBag;
 
     private static final class PendingBagTransfer {
@@ -39,6 +40,7 @@ public final class GameAgent {
     }
 
     public static void start(MinecraftClient client, String request) {
+        currentUserRequest = request == null ? "" : request;
         lastSpeakResponse = VectorConfig.ttsEnabled;
         lastShowResponseText = true;
         if (GameActions.tryHandle(client, request)) { waiting = false; return; }
@@ -246,6 +248,14 @@ public final class GameAgent {
                 && (!root.has("speak") || !root.get("speak").isJsonPrimitive() || root.get("speak").getAsBoolean());
         boolean showResponseText = !root.has("show_text") || !root.get("show_text").isJsonPrimitive()
                 || root.get("show_text").getAsBoolean();
+        // Enforce explicit modality requests locally instead of relying only on model interpretation.
+        if (requestsVoiceOnly(currentUserRequest)) {
+            speakResponse = VectorConfig.ttsEnabled;
+            showResponseText = false;
+        } else if (requestsTextOnly(currentUserRequest)) {
+            speakResponse = false;
+            showResponseText = true;
+        }
         lastSpeakResponse = speakResponse;
         lastShowResponseText = showResponseText;
         String message = "";
@@ -371,6 +381,37 @@ public final class GameAgent {
         }
     }
 
+
+    private static boolean requestsVoiceOnly(String request) {
+        String value = normalizeModalityRequest(request);
+        return value.contains("только голос")
+                || value.contains("только голосом")
+                || value.contains("именно голосом")
+                || value.contains("голосом без текста")
+                || value.contains("без текста")
+                || value.contains("не показывай текст")
+                || value.contains("текст не выводи")
+                || value.contains("только озвуч")
+                || value.contains("без текстового сообщения");
+    }
+
+    private static boolean requestsTextOnly(String request) {
+        String value = normalizeModalityRequest(request);
+        return value.contains("только текст")
+                || value.contains("текстом без голоса")
+                || value.contains("без озвучки")
+                || value.contains("не озвучивай")
+                || value.contains("не говори голосом")
+                || value.contains("без голосового ответа");
+    }
+
+    private static String normalizeModalityRequest(String request) {
+        return request == null ? "" : request.toLowerCase(java.util.Locale.ROOT)
+                .replace('ё', 'е')
+                .replaceAll("[^а-яa-z0-9 ]", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
 
     private static boolean isCompletionClaim(String message) {
         String normalized = message.toLowerCase(java.util.Locale.ROOT).replaceAll("[!?.\\s]+", " ").trim();
