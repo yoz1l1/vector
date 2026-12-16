@@ -41,6 +41,11 @@ public final class VectorScreen extends Screen {
     @Override public boolean shouldPause() { return false; }
 
     @Override
+    public void renderBackground(DrawContext context) {
+        // Keep the world and ordinary chat visible behind the VECTOR panel.
+    }
+
+    @Override
     public void render(DrawContext c, int mouseX, int mouseY, float delta) {
         float uiScale = Math.max(0.55f, Math.min(1.0f, VectorConfig.uiScale));
         mouseX = Math.round((mouseX - width / 2.0f) / uiScale + width / 2.0f);
@@ -336,7 +341,10 @@ public final class VectorScreen extends Screen {
         drawButton(c, x, y + 215, 158, 27, "СОХРАНИТЬ КЛЮЧИ", accent);
         drawButton(c, x + 170, y + 215, 160, 27, VectorConfig.aiEnabled ? "ОТКЛЮЧИТЬ ИИ" : "ВКЛЮЧИТЬ ИИ", accent);
         drawButton(c, x, y + 252, 330, 25, "АВТОПЕРЕКЛЮЧЕНИЕ: " + (VectorConfig.aiAutoFallback ? "ВКЛ" : "ВЫКЛ"), accent);
-        c.drawText(textRenderer, Text.literal("Переключение при лимите / HTTP 429. Ключи хранятся локально."), x, y + 286, 0xFFB5C9D8, false);
+        drawButton(c, x, y + 282, 330, 27,
+                "КОНТЕКСТ ДИАЛОГА: " + (VectorConfig.conversationContextEnabled ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН"), accent);
+        c.drawText(textRenderer, Text.literal("Хранит последние 6 обменов, чтобы Vector понимал продолжение темы."), x, y + 314, 0xFFB5C9D8, false);
+        c.drawText(textRenderer, Text.literal("Контекст остаётся в памяти только до закрытия игры."), x, y + 326, 0xFF91A9B8, false);
     }
 
     private void renderModules(DrawContext c, int x, int y, int accent) {
@@ -719,6 +727,11 @@ public final class VectorScreen extends Screen {
             return super.mouseClicked(mx, my, button);
         }
         if (tab == Tab.AI) {
+            if (inside(mx, my, x, y + 282, x + 330, y + 309)) {
+                VectorConfig.conversationContextEnabled = !VectorConfig.conversationContextEnabled;
+                if (!VectorConfig.conversationContextEnabled) AIService.clearConversationContext();
+                VectorConfig.save(); playUiSound(); return true;
+            }
             if (inside(mx, my, x, y + 130, x + 330, y + 155)) { groqKeyFocused=true; geminiKeyFocused=keyFocused=modelFocused=false; return true; }
             if (inside(mx, my, x, y + 177, x + 330, y + 202)) { geminiKeyFocused=true; groqKeyFocused=keyFocused=modelFocused=false; return true; }
             if (inside(mx, my, x, y + 80, x + 330, y + 105)) { modelFocused=true; keyFocused=groqKeyFocused=geminiKeyFocused=false; return true; }
