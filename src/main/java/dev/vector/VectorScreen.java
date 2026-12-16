@@ -41,7 +41,7 @@ public final class VectorScreen extends Screen {
     @Override public boolean shouldPause() { return false; }
 
     @Override
-    public void renderBackground(DrawContext context) {
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
         // Keep the world and ordinary chat visible behind the VECTOR panel.
     }
 
