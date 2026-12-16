@@ -245,7 +245,6 @@ public final class GameAgent {
                 if (!message.isBlank()) break;
             }
         }
-        message = applyHonorific(message);
 
         if (message.length() > 600) {
             int cut = message.lastIndexOf(' ', 597);
@@ -362,13 +361,6 @@ public final class GameAgent {
         }
     }
 
-    private static String applyHonorific(String message) {
-        if (message == null || message.isBlank()) return message;
-        String title = "female".equalsIgnoreCase(VectorConfig.voiceGender) ? "Госпожа" : "Господин";
-        String lower = message.toLowerCase(java.util.Locale.ROOT);
-        if (lower.contains("госпожа") || lower.contains("господин")) return message;
-        return title + ", " + Character.toLowerCase(message.charAt(0)) + message.substring(1);
-    }
 
     private static boolean isCompletionClaim(String message) {
         String normalized = message.toLowerCase(java.util.Locale.ROOT).replaceAll("[!?.\\s]+", " ").trim();
