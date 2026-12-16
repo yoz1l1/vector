@@ -47,6 +47,8 @@ public final class VectorConfig {
     public static boolean aiAutoFallback = true;
     /** Keeps a short in-memory conversation history for follow-up requests. */
     public static boolean conversationContextEnabled = true;
+    public static boolean inventoryAssistantEnabled = true;
+    public static boolean gameSettingsAssistantEnabled = true;
     public static String aiModel = "openai/gpt-oss-120b";
     public static String customPrompt = "";
 
@@ -97,6 +99,8 @@ public final class VectorConfig {
             geminiModel = getString(json, "geminiModel", "gemini-2.5-flash");
             aiAutoFallback = getBoolean(json, "aiAutoFallback", true);
             conversationContextEnabled = getBoolean(json, "conversationContextEnabled", true);
+            inventoryAssistantEnabled = getBoolean(json, "inventoryAssistantEnabled", true);
+            gameSettingsAssistantEnabled = getBoolean(json, "gameSettingsAssistantEnabled", true);
             aiModel = getString(json, "aiModel", "openai/gpt-oss-120b");
             customPrompt = getString(json, "customPrompt", "");
         } catch (Exception exception) {
@@ -138,6 +142,8 @@ public final class VectorConfig {
         json.addProperty("geminiModel", geminiModel);
         json.addProperty("aiAutoFallback", aiAutoFallback);
         json.addProperty("conversationContextEnabled", conversationContextEnabled);
+        json.addProperty("inventoryAssistantEnabled", inventoryAssistantEnabled);
+        json.addProperty("gameSettingsAssistantEnabled", gameSettingsAssistantEnabled);
         json.addProperty("aiModel", aiModel);
         json.addProperty("customPrompt", customPrompt);
         try {
