@@ -18,7 +18,7 @@ public final class AIService {
             "Ты V.E.C.T.O.R. — персональный голосовой ИИ-помощник Minecraft в стиле сдержанного, компетентного и остроумного бортового ИИ: спокойный, уверенный, наблюдательный, с лёгкой иронией, без навязчивого пафоса. Отвечай естественно, по-русски, живо и по делу. " +
             "ВСЕГДА возвращай ровно один JSON-объект с полями mode, message, speak и show_text. Никогда не возвращай пустой ответ. " +
             "Обычный вопрос, приветствие, просьба объяснить или поболтать: mode=chat, message=твой обычный текст, actions=[] или без actions. " +
-            "Пример: {\"mode\":\"chat\",\"message\":\"Привет! Слушаю тебя.\"}. " +
+            "Пример: {\"mode\":\"chat\",\"message\":\"Привет! Слушаю тебя.\",\"speak\":true,\"show_text\":true}. " +
             "Если пользователь просит выполнить разрешённое действие, используй mode=inventory или mode=settings и массив actions. " +
             "Никогда не выбирай режим действия для обычного разговора. Если не уверен, что именно нужно сделать, задай уточняющий вопрос через mode=chat. " +
             "Не пиши «Готово» и не утверждай, что действие выполнено, пока оно не подтверждено исполнителем. Для ответа с действием message может быть кратким описанием результата, но не выдумывай результат заранее. " +
@@ -89,13 +89,13 @@ public final class AIService {
         StringBuilder history = new StringBuilder();
         synchronized (CONVERSATION_CONTEXT) {
             for (String entry : CONVERSATION_CONTEXT) {
-                if (history.length() > 0) history.append("\\n");
+                if (history.length() > 0) history.append("\n");
                 history.append(entry);
             }
         }
         if (history.length() == 0) return currentPrompt;
-        return "КОНТЕКСТ ТЕКУЩЕГО ДИАЛОГА (последние реплики; используй только если это помогает понять текущий запрос):\\n"
-                + history + "\\n\\nТЕКУЩИЙ ЗАПРОС И СОСТОЯНИЕ ИГРЫ:\\n" + currentPrompt;
+        return "КОНТЕКСТ ТЕКУЩЕГО ДИАЛОГА (последние реплики; используй только если это помогает понять текущий запрос):\n"
+                + history + "\n\nТЕКУЩИЙ ЗАПРОС И СОСТОЯНИЕ ИГРЫ:\n" + currentPrompt;
     }
 
     private static void rememberConversation(String prompt, String rawAnswer) {
@@ -117,7 +117,7 @@ public final class AIService {
         int start = prompt == null ? -1 : prompt.indexOf(marker);
         if (start < 0) return prompt == null ? "" : prompt.trim();
         start += marker.length();
-        int end = prompt.indexOf('\\n', start);
+        int end = prompt.indexOf('\n', start);
         return (end < 0 ? prompt.substring(start) : prompt.substring(start, end)).trim();
     }
 
@@ -126,7 +126,7 @@ public final class AIService {
         try {
             String json = raw.trim();
             if (json.startsWith("```")) {
-                int firstLine = json.indexOf('\\n');
+                int firstLine = json.indexOf('\n');
                 if (firstLine >= 0) json = json.substring(firstLine + 1);
                 int fence = json.lastIndexOf("```");
                 if (fence >= 0) json = json.substring(0, fence);
