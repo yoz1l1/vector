@@ -3,6 +3,7 @@ package dev.vector;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Compact in-game VECTOR phone launcher. Each app opens its matching
@@ -90,7 +91,10 @@ public final class VectorPhoneScreen extends Screen {
 
         int footerY = phoneY + phoneHeight - 39;
         drawRounded(context, phoneX + 20, footerY - 7, phoneWidth - 40, 1, 1, 0x664A6E82);
-        context.drawText(textRenderer, Text.literal("J  ·  ЗАКРЫТЬ"), phoneX + 22, footerY + 3, 0xFF8CA8B8, false);
+        String menuKeyName = GLFW.glfwGetKeyName(VectorConfig.menuKey, 0);
+        if (menuKeyName == null || menuKeyName.isBlank()) menuKeyName = "KEY " + VectorConfig.menuKey;
+        context.drawText(textRenderer, Text.literal(menuKeyName.toUpperCase(java.util.Locale.ROOT) + "  ·  ЗАКРЫТЬ"),
+                phoneX + 22, footerY + 3, 0xFF8CA8B8, false);
         context.drawText(textRenderer, Text.literal("ESC"), phoneX + phoneWidth - 48, footerY + 3, 0xFF8CA8B8, false);
 
         super.render(context, mouseX, mouseY, delta);
