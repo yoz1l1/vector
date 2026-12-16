@@ -69,38 +69,59 @@ public final class GameAgent {
     }
 
     private static String inventorySnapshot(MinecraftClient client) {
-        if (client.player == null) return "Инвентарь недоступен.";
-        StringBuilder out = new StringBuilder("ИНВЕНТАРЬ И ВЛОЖЕННЫЕ ПРЕДМЕТЫ:\n");
-        for (int i = 0; i < client.player.getInventory().size(); i++) {
-            ItemStack stack = client.player.getInventory().getStack(i);
-            if (stack.isEmpty()) continue;
-            appendStack(out, stack, "player_slot=" + i, true);
+        if (client.player == null) return "Состояние игрока недоступно.";
+        StringBuilder out = new StringBuilder();
+
+        if (VectorConfig.inventoryAssistantEnabled) {
+            out.append("ИНВЕНТАРЬ И ВЛОЖЕННЫЕ ПРЕДМЕТЫ:\n");
+            for (int i = 0; i < client.player.getInventory().size(); i++) {
+                ItemStack stack = client.player.getInventory().getStack(i);
+                if (!stack.isEmpty()) appendStack(out, stack, "player_slot=" + i, true);
+            }
+
+            if (client.player.currentScreenHandler != client.player.playerScreenHandler) {
+                out.append("\nОТКРЫТЫЙ ЭКРАН КОНТЕЙНЕРА (игрок открыл его сам):\n");
+                int containerSlot = 0;
+                for (int screenIndex = 0; screenIndex < client.player.currentScreenHandler.slots.size(); screenIndex++) {
+                    Slot slot = client.player.currentScreenHandler.slots.get(screenIndex);
+                    ItemStack stack = slot.getStack();
+                    if (slot.inventory == client.player.getInventory()) {
+                        if (!stack.isEmpty()) appendStack(out, stack,
+                                "player_slot=" + slot.getIndex() + "; screen_slot=" + screenIndex, true);
+                        continue;
+                    }
+                    if (!stack.isEmpty()) appendStack(out, stack,
+                            "container_slot=" + containerSlot + "; screen_slot=" + screenIndex, true);
+                    containerSlot++;
+                }
+                if (containerSlot == 0) out.append("Внешние слоты контейнера не обнаружены.\n");
+            } else {
+                out.append("\nКонтейнер не открыт. Я не открываю сундуки самостоятельно.\n");
+            }
+            out.append("Выбранный слот хотбара: ").append(client.player.getInventory().selectedSlot).append('\n');
+        } else {
+            out.append("МОДУЛЬ ИНВЕНТАРЯ ВЫКЛЮЧЕН: содержимое инвентаря не передаётся модели.\n");
         }
 
-        if (client.player.currentScreenHandler != client.player.playerScreenHandler) {
-            out.append("\nОТКРЫТЫЙ ЭКРАН КОНТЕЙНЕРА (только просмотр, игрок открыл его сам):\n");
-            int containerSlot = 0;
-            for (int screenIndex = 0; screenIndex < client.player.currentScreenHandler.slots.size(); screenIndex++) {
-                Slot slot = client.player.currentScreenHandler.slots.get(screenIndex);
-                ItemStack stack = slot.getStack();
-                if (slot.inventory == client.player.getInventory()) {
-                    if (!stack.isEmpty()) appendStack(out, stack, "player_slot=" + slot.getIndex() + "; screen_slot=" + screenIndex, true);
-                    continue;
+        if (VectorConfig.gameSettingsAssistantEnabled) {
+            out.append("\nНАСТРОЙКИ ИГРЫ (можно менять только разрешённые параметры):\n");
+            out.append("master_volume=").append(client.options.getSoundVolume(SoundCategory.MASTER)).append('\n');
+            out.append("sound_categories=MASTER, MUSIC, RECORDS, WEATHER, BLOCKS, HOSTILE, NEUTRAL, PLAYERS, AMBIENT, VOICE\n");
+            out.append("РАЗРЕШЁННЫЕ БИНДЫ (можно менять назначенную клавишу, но не нажимать её):\n");
+            java.util.Set<String> allowedBindings = java.util.Set.of("key.togglePerspective", "key.inventory", "key.chat",
+                    "key.command", "key.drop", "key.playerlist", "key.screenshot", "key.fullscreen",
+                    "key.advancements", "key.swapOffhand", "key.hotbar.1", "key.hotbar.2",
+                    "key.hotbar.3", "key.hotbar.4", "key.hotbar.5", "key.hotbar.6",
+                    "key.hotbar.7", "key.hotbar.8", "key.hotbar.9");
+            for (KeyBinding binding : client.options.allKeys) {
+                if (allowedBindings.contains(binding.getTranslationKey())) {
+                    out.append(binding.getTranslationKey()).append('=')
+                            .append(binding.getBoundKeyLocalizedText().getString()).append('\n');
                 }
-                if (!stack.isEmpty()) appendStack(out, stack, "container_slot=" + containerSlot + "; screen_slot=" + screenIndex, true);
-                containerSlot++;
             }
-            if (containerSlot == 0) out.append("Внешние слоты контейнера не обнаружены.\n");
         } else {
-            out.append("\nКонтейнер не открыт. Я не открываю сундуки самостоятельно.\n");
+            out.append("\nМОДУЛЬ НАСТРОЕК ВЫКЛЮЧЕН: параметры игры не передаются модели.\n");
         }
-        out.append("Выбранный слот хотбара: ").append(client.player.getInventory().selectedSlot).append('\n');
-        out.append("НАСТРОЙКИ ИГРЫ (можно менять только разрешённые параметры):\n");
-        out.append("master_volume=").append(client.options.getSoundVolume(SoundCategory.MASTER)).append('\n');
-        out.append("sound_categories=MASTER, MUSIC, RECORDS, WEATHER, BLOCKS, HOSTILE, NEUTRAL, PLAYERS, AMBIENT, VOICE\n");
-        out.append("РАЗРЕШЁННЫЕ БИНДЫ (можно менять назначенную клавишу, но не нажимать её):\n");
-        java.util.Set<String> allowedBindings = java.util.Set.of("key.togglePerspective", "key.inventory", "key.chat", "key.command", "key.drop", "key.playerlist", "key.screenshot", "key.fullscreen", "key.advancements", "key.swapOffhand", "key.hotbar.1", "key.hotbar.2", "key.hotbar.3", "key.hotbar.4", "key.hotbar.5", "key.hotbar.6", "key.hotbar.7", "key.hotbar.8", "key.hotbar.9");
-        for (KeyBinding binding : client.options.allKeys) if (allowedBindings.contains(binding.getTranslationKey())) out.append(binding.getTranslationKey()).append('=').append(binding.getBoundKeyLocalizedText().getString()).append('\n');
         return out.toString();
     }
 
@@ -281,6 +302,14 @@ public final class GameAgent {
 
         boolean settings = "settings".equalsIgnoreCase(mode);
         boolean inventory = "inventory".equalsIgnoreCase(mode);
+        if (inventory && !VectorConfig.inventoryAssistantEnabled) {
+            setAssistantResponse("Модуль инвентаря выключен. Включи его в разделе «Модули».");
+            return;
+        }
+        if (settings && !VectorConfig.gameSettingsAssistantEnabled) {
+            setAssistantResponse("Модуль настроек выключен. Включи его в разделе «Модули».");
+            return;
+        }
         if (!settings && !inventory) {
             VectorHud.setResponse(message.isBlank()
                     ? "Не удалось определить тип ответа. Попробуй сформулировать запрос иначе."
