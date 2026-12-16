@@ -59,7 +59,8 @@ public final class VectorHud {
         long token = ++responseToken;
         boolean shouldSpeak = speak && VectorConfig.ttsEnabled
                 && !message.isBlank() && !message.startsWith("Анализирую");
-        visibleUntil = shouldSpeak ? Long.MAX_VALUE : System.currentTimeMillis() + HUD_DISPLAY_DURATION_MS;
+        boolean processing = message.startsWith("Анализирую");
+        visibleUntil = (shouldSpeak || processing) ? Long.MAX_VALUE : System.currentTimeMillis() + HUD_DISPLAY_DURATION_MS;
         if (shouldSpeak) {
             if (VectorConfig.voiceSounds) playVoiceSound();
             VoiceOutput.speak(message, () -> {
